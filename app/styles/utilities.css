@@ -1,0 +1,333 @@
+/* Leaflet map styling */
+.leaflet-container {
+  /* Prevent rounded corners dithering */
+  @apply bg-gray-100 dark:bg-gray-900;
+}
+.leaflet-div-icon.map-marker {
+  background: transparent;
+  border: none;
+}
+.map-airport-label {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  white-space: nowrap;
+  transform: translate(-50%, -50%);
+  text-shadow:
+    0 0 2px #fff,
+    0 0 3px #fff,
+    0 0 5px #fff;
+}
+.dark .map-airport-label {
+  text-shadow:
+    0 0 2px #0b0e14,
+    0 0 3px #0b0e14,
+    0 0 5px #0b0e14;
+}
+.map-airport-label__code {
+  @apply font-mono font-bold text-sm text-indigo-600 dark:text-indigo-300;
+}
+.map-airport-label__sep {
+  @apply text-sm text-indigo-300 dark:text-indigo-500;
+}
+.map-airport-label__name {
+  @apply font-semibold text-sm text-indigo-600 dark:text-indigo-300;
+}
+.map-airport-label--diversion .map-airport-label__code,
+.map-airport-label--diversion .map-airport-label__name {
+  @apply text-red-600 dark:text-red-300;
+}
+.map-airport-label--diversion .map-airport-label__sep {
+  @apply text-red-300 dark:text-red-500;
+}
+.airport-shape-polygon {
+  fill-opacity: 0.07;
+}
+.dark .airport-shape-polygon {
+  fill-opacity: 0.12;
+}
+.terminal-polygon {
+  fill: #5f7b90;
+  fill-opacity: 1;
+  stroke: #3f5466;
+  stroke-width: 1.25;
+  transition:
+    fill 180ms ease-out,
+    stroke 180ms ease-out;
+}
+.dark .terminal-polygon {
+  fill: #3b4b5d;
+  stroke: #26323f;
+}
+@media (hover: hover) {
+  .terminal-polygon:hover {
+    fill: #6c889d;
+  }
+  .dark .terminal-polygon:hover {
+    fill: #46586b;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .terminal-polygon {
+    transition: none;
+  }
+}
+.map-runway-anchor {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform: translate(-50%, -50%);
+}
+.rw-casing {
+  stroke: #1c1f22;
+  stroke-width: 3;
+  stroke-opacity: 0.55;
+  stroke-linejoin: round;
+}
+.dark .rw-casing {
+  stroke: #0b0d0f;
+  stroke-opacity: 0.8;
+}
+.rw-surface {
+  fill: #33373b;
+  fill-opacity: 1;
+}
+.dark .rw-surface {
+  fill: #4b5057;
+}
+.rw-surface--in-use,
+.map-runway-length--in-use {
+  --runway-tint: color-mix(in srgb, #33373b 66%, #4caf68);
+}
+.rw-surface--confirmed,
+.map-runway-length--confirmed {
+  --runway-tint: color-mix(in srgb, #33373b 52%, #4caf68);
+}
+.rw-surface--flight,
+.map-runway-length--flight {
+  --runway-tint: color-mix(in srgb, #33373b 50%, #ef8f3c);
+}
+.dark .rw-surface--in-use,
+.dark .map-runway-length--in-use {
+  --runway-tint: color-mix(in srgb, #4b5057 66%, #4caf68);
+}
+.dark .rw-surface--confirmed,
+.dark .map-runway-length--confirmed {
+  --runway-tint: color-mix(in srgb, #4b5057 52%, #4caf68);
+}
+.dark .rw-surface--flight,
+.dark .map-runway-length--flight {
+  --runway-tint: color-mix(in srgb, #4b5057 50%, #ef8f3c);
+}
+.rw-surface.rw-surface--in-use,
+.rw-surface.rw-surface--confirmed,
+.rw-surface.rw-surface--flight {
+  fill: var(--runway-tint);
+}
+.rw-marking {
+  fill: #f8fafc;
+  fill-opacity: 0.95;
+}
+.rw-chevron {
+  fill: #facc15;
+  fill-opacity: 0.95;
+}
+.rw-centerline {
+  stroke: #f8fafc;
+  stroke-width: 1.25;
+  stroke-opacity: 0.85;
+  stroke-linecap: butt;
+}
+.leaflet-popup.map-stand-popup {
+  margin-bottom: 14px;
+}
+.map-stand-popup .leaflet-popup-content-wrapper {
+  padding: 0;
+  border: 1px solid var(--color-gray-200);
+  border-radius: 12px;
+  background: #fff;
+  color: inherit;
+  box-shadow:
+    0 1px 3px 0 rgb(0 0 0 / 0.1),
+    0 1px 2px -1px rgb(0 0 0 / 0.1);
+}
+.map-stand-popup .leaflet-popup-content p {
+  margin: 0;
+}
+.map-stand-popup .leaflet-popup-content {
+  margin: 0;
+  font-family: var(--font-sans);
+  font-size: var(--text-sm);
+  line-height: var(--text-sm--line-height);
+}
+.map-stand-popup .leaflet-popup-tip-container {
+  height: 9px;
+  width: 20px;
+  margin-left: -10px;
+  margin-top: -1px;
+}
+.map-stand-popup .leaflet-popup-tip {
+  width: 12px;
+  height: 12px;
+  margin: -7px auto 0;
+  padding: 0;
+  background: #fff;
+  box-shadow: 1px 1px 0 0 var(--color-gray-200);
+}
+.dark .map-stand-popup .leaflet-popup-content-wrapper {
+  border-color: var(--color-gray-700);
+  background: var(--color-gray-900);
+}
+.dark .map-stand-popup .leaflet-popup-tip {
+  background: var(--color-gray-900);
+  box-shadow: 1px 1px 0 0 var(--color-gray-700);
+}
+.rw-status {
+  stroke-linejoin: round;
+}
+.rw-status--in-use {
+  stroke: #4caf68;
+  stroke-opacity: 1;
+}
+.rw-surface.rw-surface--closed {
+  fill: #e5484d;
+  fill-opacity: 0.92;
+}
+.rw-status--flight {
+  stroke: #ef8f3c;
+}
+.rw-status--closed {
+  stroke: #ff2b3a;
+  stroke-opacity: 1;
+}
+.map-runway-end {
+  --runway-end-fill: #8b1d1d;
+  --runway-end-ring: #fff;
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: inline-flex;
+  min-width: 3rem;
+  flex-direction: column;
+  align-items: center;
+  border-radius: 9999px;
+  padding: 1px 9px 2px;
+  background: var(--runway-end-fill);
+  white-space: nowrap;
+  font-family: var(--font-sans);
+  box-shadow:
+    inset 0 0 0 3px var(--runway-end-fill),
+    inset 0 0 0 4.5px var(--runway-end-ring),
+    0 0 0 1px rgb(15 23 42 / 0.35),
+    0 1px 3px 0 rgb(15 23 42 / 0.3);
+}
+.map-runway-end__designator,
+.map-runway-end__course,
+.map-runway-end__status {
+  position: relative;
+  padding: 0 2px;
+  border-radius: 3px;
+  background: var(--runway-end-fill);
+}
+.map-runway-end__designator {
+  font-size: 17px;
+  line-height: 16px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+}
+.map-runway-end__course {
+  font-size: 11px;
+  line-height: 11px;
+  font-weight: 700;
+}
+.map-runway-end__status {
+  font-size: 8px;
+  line-height: 9px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+}
+.map-runway-end--idle,
+.map-runway-end--closed {
+  color: #fff;
+}
+.map-runway-end--unknown {
+  --runway-end-fill: #6b7280;
+  color: #fff;
+}
+.map-runway-end--in-use {
+  --runway-end-fill: #3a9a58;
+  color: #fff;
+}
+.map-runway-end--picked {
+  --runway-end-fill: #4f46e5;
+}
+.map-runway-length {
+  position: absolute;
+  left: 0;
+  top: 0;
+  padding: 0 0.35em;
+  border-radius: 0.2em;
+  background: #33373b;
+  color: #f8fafc;
+  white-space: nowrap;
+  font-size: 11px;
+  line-height: 1.3;
+  font-weight: 700;
+  @apply font-mono;
+}
+.map-runway-length small {
+  font-size: 0.72em;
+  font-weight: 500;
+}
+.dark .map-runway-length {
+  background: #4b5057;
+}
+.map-runway-length.map-runway-length--closed {
+  background: #e5484d;
+}
+.map-runway-length.map-runway-length--in-use,
+.map-runway-length.map-runway-length--confirmed,
+.map-runway-length.map-runway-length--flight {
+  background: var(--runway-tint);
+}
+.map-runway-length.map-runway-length--beside {
+  background: transparent;
+  color: #33373b;
+  text-shadow:
+    0 0 2px #fff,
+    0 0 2px #fff;
+}
+.dark .map-runway-length.map-runway-length--beside {
+  background: transparent;
+  color: #d1d5db;
+  text-shadow:
+    0 0 2px #111827,
+    0 0 2px #111827;
+}
+.map-runway-length--beside.map-runway-length--closed {
+  color: #b91c1c;
+}
+.leaflet-airport-runways-pane > svg,
+.leaflet-airport-runway-status-pane > svg {
+  pointer-events: none;
+}
+
+.map-terminal-label {
+  color: #2f4256;
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  text-shadow:
+    0 0 2px #fff,
+    0 0 3px #fff,
+    0 0 4px #fff;
+}
+
+.dark .map-terminal-label {
+  color: #cbd5e1;
+  text-shadow:
+    0 0 2px #0b0e14,
+    0 0 3px #0b0e14,
+    0 0 4px #0b0e14;
+}

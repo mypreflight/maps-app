@@ -1,0 +1,44 @@
+# AGENTS.md
+
+This file provides guidance to coding agents working with code in this repository.
+
+## MyPreflight knowledge base
+
+This repo is part of MyPreflight. The knowledge base lives in [mypreflight/product](https://github.com/mypreflight/product). It is the primary source of truth for product decisions, data sources and design rules. Read it by URL before working here:
+
+- Start: https://raw.githubusercontent.com/mypreflight/product/main/CLAUDE.md
+- The map: https://raw.githubusercontent.com/mypreflight/product/main/product/mypreflight-map.md
+- Design rules: https://raw.githubusercontent.com/mypreflight/product/main/product/brand/design-rules.md
+
+If this file or the code contradicts the knowledge base, the knowledge base takes precedence. Flag the conflict; don't silently change either side. When your change alters product behaviour, also open a PR to the knowledge base. When it ships something people will notice, also open one to [mypreflight/landing](https://github.com/mypreflight/landing) with a changelog entry.
+
+## What this is
+
+MyPreflight Maps, at https://maps.mypreflight.io: one full-screen map of airports, and MyPreflight Map for the one that is open. It has one route, `/:icaoCode?`, no sign-in, and writes nothing.
+
+- **Stack:** the web app's ([mypreflight/app](https://github.com/mypreflight/app)): React Router v8 with SSR off, React 19, Vite 8, TypeScript 7, Tailwind CSS v4, Flowbite React, Leaflet over a MapLibre basemap, Biome, Storybook. Follow that repo's `AGENTS.md` for code style, feature slices and design tokens.
+- **Commands:** `npm run dev` (port 5180), `lint`, `lint:fix`, `typecheck`, `build`, `storybook`, `test:storybook`. CI runs lint, typecheck, both builds and the story tests. There are no unit tests: a new component or rule ships with a story that checks it.
+- **Versions:** title every PR as a Conventional Commit and never edit `version` in `package.json`. The `version` check sets it.
+- **Deploy:** merging to `main` tags the version and deploys to GitHub Pages. Deep links reach the router through `public/404.html` and `public/ghspa.js`.
+
+## The renderer is a copy
+
+The code that draws an airport comes from `mypreflight/app` and keeps the same paths, so the two can be compared file by file:
+
+- `app/features/airport-map/`, `app/features/ground-detail/model/`
+- `app/features/flight/components/Map/Element/` and `app/features/flight/hooks/`
+- `app/features/{runway,terminal,gate,parking-position,city,country}/`, `app/features/airport/components/Briefing/StandPopupCard.tsx`
+- `app/shared/lib/`, `app/styles/airport-map.css`, `app/styles/utilities.css`, `public/map-styles/`
+
+It was copied from app 2.180.0. **Change how the map looks in the app first, then copy the files here**; a fix made only here is lost at the next copy. Differences on purpose: `MapTileLayer.tsx`, `MapAttribution.tsx`, `utilities.css` and `groundDetail.model.ts` are trimmed, `ground-detail/service.ts` holds only the public read, and each slice's `index.ts` exports the model only, so no form or Operations code comes along.
+
+What is this repo's own: `app/features/airport/` (the page, panel, markers, camera and search), `app/routes/`, `app/root.tsx`, `app/shared/api/fetchPublic.ts` and `app/styles/airport-markers.css`.
+
+## How it works
+
+- **Data:** `GET airport/marker` once for every airport, then for the open one `airport/:id`, `runway`, `terminal`, `parking-position`, `gate` and `ground-map`. All of them are public. The API admits this site by origin (`src/core/http/cors/cors.config.ts` in `mypreflight/api`): production, and `http://localhost:5180` for a local API. A new read must be open without sign-in there.
+- **Flagship airports come first**, in the list and as filled dots on the map. That is `dataQuality` on the marker, the grade Operations give an airport by hand. It says nothing about what the map holds, so the notice on an open airport without taxiways goes by its ground map instead.
+- **The list follows the map.** Without a search it holds the airports in view, in the part the panel leaves free (`MapCamera`). A search covers every airport.
+- **The camera** moves once per airport: `useAirportDrawing` gives the airport's place first, so the map goes there while the ground is still loading, and nothing is drawn until all of it is ready. Closing the airport brings back the view it was opened from.
+- **Markers are not in the tab order**, because the panel lists the same airports as links.
+- An address with an IATA code or small letters is rewritten to the ICAO code. An unknown code goes to `/` with the code left in the search.

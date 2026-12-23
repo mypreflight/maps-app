@@ -1,0 +1,527 @@
+.chart-terminal-name {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform: translate(-50%, -50%);
+  line-height: 14px;
+}
+
+.airport-chart {
+  --chart-ground: #eaeef1;
+  --chart-shoulder: #c1cfd8;
+  --chart-taxiway: #7e9aa8;
+  --chart-apron: #d0dce7;
+  --chart-apron-name: #f1f6fa;
+  --chart-apron-band: #b0b6bf;
+  --chart-apron-edge: #131e35;
+  --chart-hangar: #93bad0;
+  --chart-hangar-edge: #55798f;
+  --chart-other-building: #b9ccd8;
+  --chart-runway-far: #5a646e;
+  --chart-construction: #dcdcd6;
+  --chart-construction-building: #cbcac2;
+  --chart-construction-edge: #a7a69c;
+  --chart-disused: #cfd5d9;
+  --chart-disused-cross: #929da5;
+  --chart-stopway: #77818a;
+  --chart-jet-bridge: #f7fafc;
+  --chart-jet-bridge-walkway: #8ea6b5;
+  --chart-jet-bridge-edge: #4a6274;
+  --chart-name: #2e4150;
+  --chart-deicing: #a9dcf7;
+  --chart-deicing-edge: #4d9cc8;
+  --chart-stand-line: #8f7f66;
+  --chart-building-edge: #6f8796;
+}
+.dark .airport-chart {
+  --chart-ground: #1b242b;
+  --chart-shoulder: #2a363f;
+  --chart-taxiway: #536b78;
+  --chart-apron: #3a4b57;
+  --chart-apron-name: #60747f;
+  --chart-apron-band: #465560;
+  --chart-apron-edge: #0a1015;
+  --chart-hangar: #587e94;
+  --chart-hangar-edge: #8fb4c8;
+  --chart-other-building: #4b616e;
+  --chart-runway-far: #a3adb8;
+  --chart-construction: #2f3331;
+  --chart-construction-building: #3f4340;
+  --chart-construction-edge: #6d7069;
+  --chart-disused: #2b343b;
+  --chart-disused-cross: #66727b;
+  --chart-stopway: #3b444b;
+  --chart-jet-bridge: #a9bccb;
+  --chart-jet-bridge-walkway: #6b8293;
+  --chart-jet-bridge-edge: #1b2832;
+  --chart-name: #d2dfe8;
+  --chart-deicing: #6fbfe8;
+  --chart-deicing-edge: #a9dcf7;
+  --chart-stand-line: #b3a88f;
+  --chart-building-edge: #8ba1b0;
+}
+.leaflet-tooltip.chart-navaid-tooltip {
+  @apply rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm shadow-sm dark:border-gray-700 dark:bg-gray-900;
+  font-family: var(--font-sans);
+}
+.leaflet-tooltip.chart-navaid-tooltip::before {
+  @apply border-t-white dark:border-t-gray-900;
+}
+.chart-navaid-tooltip__name {
+  @apply block font-semibold text-gray-900 dark:text-white;
+}
+.chart-navaid-tooltip__signal {
+  @apply block text-gray-500 dark:text-gray-400;
+}
+.chart-ils {
+  fill: #ef8f3c;
+  fill-opacity: 0.45;
+  stroke: #c96a17;
+  stroke-linejoin: round;
+}
+.dark .chart-ils {
+  fill-opacity: 0.35;
+  stroke: #ef8f3c;
+}
+.chart-ils.chart-ils--open {
+  fill-opacity: 0;
+}
+.chart-ils-label {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  color: #3f4a54;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 15px;
+  white-space: pre;
+}
+.dark .chart-ils-label {
+  color: #cbd5dd;
+}
+.chart-far-label {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  transform: translate(-50%, 6px);
+  color: #4b5560;
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 16px;
+  white-space: nowrap;
+}
+.chart-far-label--above {
+  transform: translate(-50%, calc(-100% - 6px));
+}
+.chart-far-label__code {
+  color: #2f3840;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: 700;
+}
+.dark .chart-far-label {
+  color: #b4bec7;
+}
+.dark .chart-far-label__code {
+  color: #e2e8ed;
+}
+.chart-far-label__name {
+  height: calc(16px * var(--chart-airport-name-shown, 1));
+  opacity: var(--chart-airport-name-shown, 1);
+}
+.leaflet-chart-far-label-pane {
+  opacity: calc(1 - var(--chart-outline-shown, 1));
+}
+.airport-chart .chart-outline-layer,
+.airport-chart .airport-shape-polygon {
+  opacity: var(--chart-outline-shown, 1);
+}
+.airport-chart
+  :is(
+    .chart-shoulder-layer,
+    .chart-aprons-layer,
+    .chart-construction-layer,
+    .chart-disused-layer,
+    .chart-stopways-layer,
+    .chart-taxiways-layer,
+    .chart-buildings-layer,
+    .airport-terminals-layer,
+    .leaflet-chart-navaids-pane,
+    .chart-control-tower,
+    .chart-picked-stand,
+    .map-runway-end,
+    .map-your-stand
+  ) {
+  opacity: var(--chart-structure-shown, 1);
+}
+.airport-chart--far .leaflet-marker-icon:has(.map-runway-end, .map-your-stand, .chart-picked-stand) {
+  visibility: hidden;
+}
+.airport-chart .rw-surface:not([class*="rw-surface--"]) {
+  fill: color-mix(in srgb, #33373b calc(var(--chart-structure-shown, 1) * 100%), var(--chart-runway-far));
+}
+.airport-chart .rw-casing {
+  stroke: color-mix(in srgb, #1c1f22 calc(var(--chart-structure-shown, 1) * 100%), var(--chart-runway-far));
+  stroke-opacity: calc(1 - 0.45 * var(--chart-structure-shown, 1));
+}
+.dark .airport-chart .rw-surface:not([class*="rw-surface--"]) {
+  fill: color-mix(in srgb, #4b5057 calc(var(--chart-structure-shown, 1) * 100%), var(--chart-runway-far));
+}
+.chart-ground {
+  fill: var(--chart-ground);
+  fill-opacity: 1;
+}
+.chart-shoulder {
+  fill: var(--chart-shoulder);
+  fill-opacity: 1;
+  stroke: var(--chart-shoulder);
+  stroke-linejoin: round;
+}
+.chart-apron {
+  fill: var(--chart-apron);
+  fill-opacity: 1;
+}
+.chart-pavement {
+  fill: var(--chart-taxiway);
+  fill-opacity: 1;
+  stroke: var(--chart-taxiway);
+}
+.chart-taxiway--active {
+  stroke: #6366f1;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.chart-centerline {
+  stroke: #f0cf3c;
+  stroke-linejoin: round;
+}
+.chart-centerline--blue {
+  stroke: #1f6bff;
+}
+.chart-centerline--orange {
+  stroke: #ff7a1a;
+}
+.chart-centerline--green {
+  stroke: #1fae5a;
+}
+.chart-centerline--red {
+  stroke: #ff2b3a;
+}
+.chart-stop {
+  stroke: #fff200;
+}
+.chart-stop-backing {
+  stroke: #4f6672;
+}
+.chart-stop-name {
+  white-space: nowrap;
+  @apply font-sans text-xs font-bold leading-none;
+  color: #fff200;
+  text-shadow:
+    0 0 2px #1f2b33,
+    0 0 2px #1f2b33,
+    0 0 3px #1f2b33,
+    0 0 3px #1f2b33;
+}
+.chart-taxiway-plate {
+  @apply cursor-pointer px-1 py-0.5 font-sans text-xs font-bold leading-none;
+  display: inline-block;
+  white-space: nowrap;
+  background: #2f414c;
+  color: #ffd83d;
+}
+.chart-taxiway-plate--blue {
+  color: #8fc1ff;
+}
+.chart-taxiway-plate--orange {
+  color: #ffa45c;
+}
+.chart-taxiway-plate--green {
+  color: #7fe0a6;
+}
+.chart-taxiway-plate--red {
+  color: #ff9ba3;
+}
+.chart-taxiway-plate--active {
+  background: #4f46e5;
+  color: #fff;
+}
+.airport-chart .airport-shape-polygon {
+  fill-opacity: 0;
+  stroke: var(--chart-building-edge);
+  stroke-opacity: 0.6;
+}
+.airport-chart--under-track .leaflet-overlay-pane {
+  z-index: 500;
+}
+.leaflet-chart-ground-sheet-pane > svg,
+.leaflet-chart-runway-sheet-pane > svg,
+.leaflet-chart-stop-bar-sheet-pane > svg {
+  pointer-events: none;
+}
+.chart-papi__light {
+  position: absolute;
+  border-radius: 9999px;
+  transform: translate(-50%, -50%);
+  box-shadow: 0 0 0 1px #1f2b33;
+}
+.chart-papi__light--red {
+  background: #ff2b3a;
+}
+.chart-papi__light--white {
+  background: #fff;
+}
+.chart-stand-line {
+  stroke: var(--chart-stand-line);
+  stroke-linejoin: round;
+}
+.chart-windsock {
+  display: block;
+  overflow: visible;
+}
+.chart-windsock__cloth {
+  fill: var(--chart-ground);
+  stroke: var(--chart-name);
+  stroke-width: 1.25;
+}
+.chart-windsock__stripes {
+  fill: var(--chart-name);
+}
+.chart-windsock__pole {
+  fill: none;
+  stroke: var(--chart-name);
+  stroke-width: 2;
+}
+.chart-stand-name {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform: translate(-50%, -50%);
+  color: var(--chart-name);
+  white-space: nowrap;
+  font-family: var(--font-sans);
+  font-size: 12px;
+  line-height: 13px;
+  font-weight: 700;
+  text-shadow:
+    0 0 2px var(--chart-apron),
+    0 0 2px var(--chart-apron),
+    0 0 3px var(--chart-apron),
+    0 0 4px var(--chart-apron);
+}
+.leaflet-interactive > .chart-stand-name {
+  cursor: pointer;
+}
+.leaflet-interactive:is(:hover, :focus-visible) > .chart-stand-name {
+  color: #4338ca;
+}
+.dark .leaflet-interactive:is(:hover, :focus-visible) > .chart-stand-name {
+  color: #a5b4fc;
+}
+.chart-picked-stand {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform: translate(-50%, -50%);
+  padding: 2px 6px;
+  border-radius: 4px;
+  background: #4f46e5;
+  color: #fff;
+  white-space: nowrap;
+  font-family: var(--font-sans);
+  font-size: 13px;
+  line-height: 16px;
+  font-weight: 700;
+}
+.chart-approach-light--outline {
+  stroke: #1f2b33;
+}
+.chart-approach-light--white {
+  stroke: #fff;
+}
+.chart-approach-light--red {
+  stroke: #ff2b3a;
+}
+.chart-gate-plate {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform: translate(-50%, -50%);
+  padding: 2px 5px;
+  background: #ffb100;
+  color: #14110b;
+  white-space: nowrap;
+  font-family: "Frutiger", "Frutiger Next", var(--font-sans);
+  font-size: 13px;
+  line-height: 14px;
+  font-weight: 700;
+}
+.chart-deicing-pad {
+  fill: var(--chart-deicing);
+  fill-opacity: 0.85;
+  stroke: var(--chart-deicing-edge);
+}
+.chart-deicing-name {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform: translate(-50%, -50%);
+  color: #143a50;
+  white-space: nowrap;
+  font-family: var(--font-sans);
+  font-size: 13px;
+  line-height: 14px;
+  font-weight: 700;
+  text-shadow: 0 0 3px #a9dcf7;
+}
+.chart-apron-band {
+  stroke: var(--chart-apron-band);
+  stroke-linejoin: round;
+}
+.chart-apron-edge {
+  stroke: var(--chart-apron-edge);
+  stroke-linejoin: round;
+}
+.chart-building {
+  fill: var(--chart-hangar);
+  fill-opacity: 1;
+  stroke: var(--chart-hangar-edge);
+}
+.chart-building--other {
+  fill: var(--chart-other-building);
+  stroke-opacity: 0.6;
+}
+.chart-construction {
+  fill: var(--chart-construction);
+  fill-opacity: 1;
+  stroke: var(--chart-construction-edge);
+  stroke-dasharray: 5 4;
+}
+.chart-construction--building {
+  fill: var(--chart-construction-building);
+}
+.chart-construction-edge {
+  stroke: var(--chart-construction-edge);
+  stroke-dasharray: 5 4;
+}
+.chart-construction-strip {
+  stroke: var(--chart-construction);
+}
+.chart-runway-number {
+  stroke: #f8fafc;
+  stroke-opacity: 0.95;
+  stroke-miterlimit: 6;
+}
+.chart-disused {
+  stroke: var(--chart-disused);
+  stroke-linejoin: round;
+}
+.chart-disused-cross {
+  stroke: var(--chart-disused-cross);
+}
+.chart-oneway {
+  fill: #f0cf3c;
+  fill-opacity: 1;
+  stroke: var(--chart-taxiway);
+  stroke-linejoin: round;
+}
+.chart-oneway--blue {
+  fill: #1f6bff;
+}
+.chart-oneway--orange {
+  fill: #ff7a1a;
+}
+.chart-oneway--green {
+  fill: #1fae5a;
+}
+.chart-oneway--red {
+  fill: #ff2b3a;
+}
+.rw-stopway {
+  fill: var(--chart-stopway);
+  fill-opacity: 1;
+  stroke: var(--chart-building-edge);
+}
+.rw-stopway-chevron {
+  stroke: #facc15;
+  stroke-opacity: 0.85;
+  stroke-linejoin: miter;
+}
+.chart-taxiway-plate small {
+  margin-left: 4px;
+  font-size: 0.85em;
+  font-weight: 600;
+  opacity: 0.85;
+}
+.chart-navaid {
+  display: block;
+  overflow: visible;
+  fill: none;
+  stroke: var(--chart-name);
+  stroke-width: 1.75;
+}
+.chart-navaid circle,
+.chart-navaid__block {
+  fill: var(--chart-name);
+  stroke: none;
+}
+.chart-navaid__body {
+  fill: var(--chart-ground);
+}
+.chart-jet-bridge {
+  fill: var(--chart-jet-bridge-walkway);
+  fill-opacity: 1;
+  stroke: var(--chart-jet-bridge-edge);
+}
+.chart-jet-bridge-edge {
+  stroke: var(--chart-jet-bridge-edge);
+}
+.chart-jet-bridge-arm {
+  stroke: var(--chart-jet-bridge);
+}
+.chart-jet-bridge-walkway {
+  stroke: var(--chart-jet-bridge-walkway);
+}
+.chart-building-name,
+.chart-apron-name {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform: translate(-50%, -50%);
+  color: var(--chart-name);
+  white-space: nowrap;
+  font-family: var(--font-sans);
+  font-size: 12px;
+  line-height: 13px;
+  font-weight: 600;
+  text-shadow:
+    0 0 2px var(--chart-ground),
+    0 0 3px var(--chart-ground),
+    0 0 4px var(--chart-ground);
+}
+.chart-apron-name {
+  color: var(--chart-apron-name);
+  font-size: 15px;
+  line-height: 16px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-shadow: none;
+}
+.chart-control-tower {
+  position: absolute;
+  width: 14px;
+  height: 19px;
+  transform: translate(-50%, -100%);
+  overflow: visible;
+}
+.chart-control-tower path {
+  fill: var(--chart-name);
+  stroke: var(--chart-ground);
+  stroke-width: 2;
+  stroke-linejoin: round;
+  paint-order: stroke;
+}

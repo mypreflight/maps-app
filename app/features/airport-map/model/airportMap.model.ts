@@ -1,0 +1,52 @@
+import type { LatLngTuple } from "leaflet";
+import type { AirportBuilding, ControlTower } from "~/features/airport-map/model/airportBuilding.model";
+import type { ApproachLight } from "~/features/airport-map/model/approachLight.model";
+import type { Apron } from "~/features/airport-map/model/apron.model";
+import type { AreaName } from "~/features/airport-map/model/calculation/airportNames.calculation";
+import type { StandName } from "~/features/airport-map/model/calculation/standNames.calculation";
+import type { TerminalName } from "~/features/airport-map/model/calculation/terminalNames.calculation";
+import type { ConstructionSite } from "~/features/airport-map/model/constructionSite.model";
+import type { DeicingPad } from "~/features/airport-map/model/deicingPad.model";
+import type { JetBridge } from "~/features/airport-map/model/jetBridge.model";
+import type { Navaid } from "~/features/airport-map/model/navaid.model";
+import type { Papi } from "~/features/airport-map/model/papi.model";
+import type { StandLine } from "~/features/airport-map/model/standLine.model";
+import type { Stopway } from "~/features/airport-map/model/stopway.model";
+import type { HoldingPoint, Pavement, RunwayStrip, Taxiway } from "~/features/airport-map/model/taxiway.model";
+import type { Windsock } from "~/features/airport-map/model/windsock.model";
+import type { Gate } from "~/features/gate";
+import type { ParkingPosition } from "~/features/parking-position";
+import type { Runway } from "~/features/runway";
+import type { Terminal } from "~/features/terminal";
+
+export type AirportRecords = {
+  runways: Runway[];
+  terminals: Terminal[];
+  parkingPositions: ParkingPosition[];
+  gates: Gate[];
+};
+
+export type AirportMap = {
+  stands: ParkingPosition[];
+  standNames: StandName[];
+  gateNames: StandName[];
+  terminalNames: TerminalName[];
+  apronNames: AreaName[];
+  taxiways: Taxiway[];
+  pavement: Pavement[];
+  disusedPaths: LatLngTuple[][];
+  holdingPoints: HoldingPoint[];
+  runwayStrips: RunwayStrip[];
+  standLines: StandLine[];
+  aprons: Apron[];
+  deicingPads: DeicingPad[];
+  buildings: AirportBuilding[];
+  controlTowers: ControlTower[];
+  jetBridges: JetBridge[];
+  approachLights: ApproachLight[];
+  papis: Papi[];
+  windsocks: Windsock[];
+  stopways: Stopway[];
+  navaids: Navaid[];
+  construction: ConstructionSite[];
+};
