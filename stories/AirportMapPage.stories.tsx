@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useLocation } from "react-router";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 import { AirportMapPage } from "~/features/airport/components/AirportMapPage";
-import { serveAirports } from "./support/airports";
+import { type HeldAnswer, serveAirports } from "./support/airports";
 
 function RoutedPage() {
   const code = useLocation().pathname.slice(1);
@@ -13,7 +13,8 @@ const meta = {
   title: "Page",
   component: RoutedPage,
   parameters: { layout: "fullscreen" },
-  beforeEach: ({ parameters }) => serveAirports(parameters.failingOnce as string[] | undefined),
+  beforeEach: ({ parameters }) =>
+    serveAirports(parameters.failingOnce as string[] | undefined, parameters.held as HeldAnswer | undefined),
 } satisfies Meta<typeof RoutedPage>;
 
 export default meta;
@@ -39,6 +40,20 @@ export const OpenByCode: Story = {
     await expect(await canvas.findByRole("checkbox", { name: /Stands/ })).toBeChecked();
     await expect(canvas.getByRole("checkbox", { name: /Gates/ })).not.toBeChecked();
     await expect(canvas.queryByText(/Taxiways aren’t in yet/)).toBeNull();
+  },
+};
+
+const markers = Promise.withResolvers<void>();
+
+/** Enter pressed before the airports are in opens the airport once they are. */
+export const EnterBeforeTheAirports: Story = {
+  parameters: { held: { part: "marker", released: markers.promise } },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.type(canvas.getByLabelText("Search airports"), "waw{Enter}");
+    await expect(canvas.getByText("Loading the airports")).toBeInTheDocument();
+    markers.resolve();
+    await expect(await canvas.findByRole("heading", { name: "Warsaw Chopin" })).toBeInTheDocument();
   },
 };
 
