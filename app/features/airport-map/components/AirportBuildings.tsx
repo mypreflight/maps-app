@@ -11,6 +11,7 @@ import { AirportPaneLayer } from "~/features/flight/components/Map/Element/Airpo
 type Props = {
   buildings: AirportBuilding[];
   towers: ControlTower[];
+  showsTerminals: boolean;
 };
 
 const NAMES_FROM_ZOOM = 16;
@@ -21,10 +22,11 @@ const TOWER_ICON = L.divIcon({
   iconAnchor: [0, 0],
 });
 
-export function AirportBuildings({ buildings, towers }: Props) {
-  const { main, other, names } = useMemo(
+export function AirportBuildings({ buildings, towers, showsTerminals }: Props) {
+  const { main, terminals, other, names } = useMemo(
     () => ({
-      main: buildings.filter(({ kind }) => kind !== "other").map(({ path }) => path),
+      main: buildings.filter(({ kind }) => kind !== "other" && kind !== "terminal").map(({ path }) => path),
+      terminals: buildings.filter(({ kind }) => kind === "terminal").map(({ path }) => path),
       other: buildings.filter(({ kind }) => kind === "other").map(({ path }) => path),
       names: buildingNames(buildings),
     }),
@@ -41,6 +43,9 @@ export function AirportBuildings({ buildings, towers }: Props) {
           weight={1}
         />
         <PrecisePolygon positions={main} className="chart-building" interactive={false} weight={1} />
+        {showsTerminals && terminals.length > 0 && (
+          <PrecisePolygon positions={terminals} className="terminal-polygon" interactive={false} weight={1.25} />
+        )}
       </AirportPaneLayer>
       <AirportPaneLayer pane={BUILDING_NAMES_PANE}>
         <AreaNames names={names} className="chart-building-name" fromZoom={NAMES_FROM_ZOOM} />
