@@ -113,7 +113,7 @@ export function AirportChart({
         />
       )}
       <DeicingPads pads={map.deicingPads} />
-      <AirportBuildings buildings={map.buildings} towers={map.controlTowers} />
+      <AirportBuildings buildings={map.buildings} towers={map.controlTowers} showsTerminals={showsTerminals} />
       {showsStands && <StandLines lines={map.standLines} />}
       {showsTerminals && <JetBridges bridges={map.jetBridges} />}
       <AirportPaneLayer pane={APRON_NAMES_PANE}>
