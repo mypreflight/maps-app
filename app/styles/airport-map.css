@@ -6,7 +6,8 @@
   line-height: 14px;
 }
 
-.airport-chart {
+.airport-chart,
+.runway-ground {
   --chart-ground: #eaeef1;
   --chart-shoulder: #c1cfd8;
   --chart-taxiway: #7e9aa8;
@@ -33,7 +34,7 @@
   --chart-stand-line: #8f7f66;
   --chart-building-edge: #6f8796;
 }
-.dark .airport-chart {
+.dark :is(.airport-chart, .runway-ground) {
   --chart-ground: #1b242b;
   --chart-shoulder: #2a363f;
   --chart-taxiway: #536b78;

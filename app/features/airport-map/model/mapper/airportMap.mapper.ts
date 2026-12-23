@@ -26,6 +26,7 @@ import type {
   GroundTaxiway,
 } from "~/features/ground-detail/model/groundDetail.model";
 import { computeRunwayRibbons } from "~/features/runway/model/calculation/runwayPairs.calculation";
+import { DEFAULT_RUNWAY_WIDTH_M } from "~/features/runway/model/runway.model";
 import type { RunwayRibbon } from "~/features/runway/model/runwayPairs.model";
 import { initialBearing, pointAtDistance } from "~/shared/lib/greatCircle";
 
@@ -125,7 +126,9 @@ function toNavaid(
 function toStopways({ id, width, path }: GroundStopway): Stopway[] {
   const first = path[0];
   const last = path[path.length - 1];
-  return first === undefined || path.length < 2 ? [] : [{ id, width, path: [toPosition(first), toPosition(last)] }];
+  return first === undefined || path.length < 2
+    ? []
+    : [{ id, width: width ?? DEFAULT_RUNWAY_WIDTH_M, path: [toPosition(first), toPosition(last)] }];
 }
 
 export function hasTaxiways({ taxiways }: GroundDetail): boolean {
@@ -135,7 +138,7 @@ export function hasTaxiways({ taxiways }: GroundDetail): boolean {
 export function toAirportMap(ground: GroundDetail, records: AirportRecords): AirportMap {
   const { runways, terminals, parkingPositions, gates } = records;
   const ribbons = computeRunwayRibbons(runways);
-  const runwayStrips = ribbons.map(({ centerline: [from, to], ends }) => ({ from, to, width: ends[0].width }));
+  const runwayStrips = ribbons.map(({ centerline: [from, to], width }) => ({ from, to, width }));
   const taxiways = smoothTaxiways(ground.taxiways.filter(({ inUse }) => inUse).map(toTaxiway));
   const standLines = ground.standLines.map(({ id, name, path }) => ({ id, ref: name, path: toPath(path) }));
   const joinedStandLines = joinStandLines(smoothTaxiways(standLines), taxiways);
