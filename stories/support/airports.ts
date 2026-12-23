@@ -52,6 +52,11 @@ export const gdansk: AirportMarker = {
 
 export const airports: AirportMarker[] = [madeira, warsaw, gdansk, dusseldorf];
 
+export type HeldAnswer = {
+  part: string;
+  released: Promise<void>;
+};
+
 const EMPTY_RECORDS: AirportRecords = { runways: [], terminals: [], parkingPositions: [], gates: [] };
 
 const warsawGround: GroundDetail = {
@@ -115,8 +120,8 @@ function answerFor(path: string): object | null {
   return EMPTY_RECORDS.gates;
 }
 
-/** Answers the API from the airports above. An address listed as failing answers 500 once. */
-export function serveAirports(failingOnce: string[] = []): () => void {
+/** Answers the API from the airports above. An address listed as failing answers 500 once, a held one waits for release. */
+export function serveAirports(failingOnce: string[] = [], held: HeldAnswer | null = null): () => void {
   const original = window.fetch;
   const failing = new Set(failingOnce);
 
@@ -126,6 +131,7 @@ export function serveAirports(failingOnce: string[] = []): () => void {
     if (path === undefined) return original(input, init);
     const part = path.split("/").at(-1) ?? path;
     if (failing.delete(part)) return new Response(null, { status: 500 });
+    if (part === held?.part) await held.released;
     const answer = answerFor(path);
     return answer === null ? new Response(null, { status: 404 }) : Response.json(answer);
   };
