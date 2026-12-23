@@ -380,7 +380,7 @@ export function RunwayStatusLayer({
       new Map(
         ribbons.map((ribbon) => {
           const metresPerPx = metersPerPixel(ribbon.centerline[0][0], zoom);
-          const widthPx = ribbon.ends[0].width / metresPerPx;
+          const widthPx = ribbon.width / metresPerPx;
           const weight = Math.min(THICKEST_OUTLINE_PX, Math.max(THINNEST_OUTLINE_PX, widthPx * OUTLINE_WIDTH_SHARE));
           const gap = Math.min(WIDEST_OUTLINE_GAP_PX, Math.max(NARROWEST_OUTLINE_GAP_PX, widthPx * OUTLINE_GAP_SHARE));
           const outline: RunwayOutline = {
@@ -403,7 +403,7 @@ export function RunwayStatusLayer({
   const onScreen: RunwayOnScreen[] = ribbons.map((ribbon) => {
     const [head, tail] = ribbon.centerline;
     const closed = ribbon.ends.some(({ id }) => closedRunwayIds.includes(id));
-    const widthPx = ribbon.ends[0].width / metersPerPixel(head[0], zoom);
+    const widthPx = ribbon.width / metersPerPixel(head[0], zoom);
     const scale = badgeScale(zoom, widthPx);
     const offset = (closed ? BADGE_OFFSET_PX + CLOSED_BADGE_EXTRA_OFFSET_PX : BADGE_OFFSET_PX) * scale;
     const centreline: ScreenSegment = [map.latLngToContainerPoint(head), map.latLngToContainerPoint(tail)];

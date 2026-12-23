@@ -18,12 +18,15 @@ export enum LightingType {
   Unknown = "unknown",
 }
 
+/** Drawn where nobody knows the runway's width: what most airliner runways have. Never shown as a figure. */
+export const DEFAULT_RUNWAY_WIDTH_M = 45;
+
 export type Runway = {
   id: string;
   airportId: string;
   designator: string;
   length: number;
-  width: number;
+  width: number | null;
   displace: number | null;
   trueHeading: number | null;
   magneticHeading: number;

@@ -47,7 +47,7 @@ function centerlineBetweenNumbers({ thresholds, paintedCenterline }: RunwayPlate
 function toChartRunway(ribbon: RunwayRibbon, ribbons: RunwayRibbon[]): ChartRunway {
   const plate = computeRunwayPlate(ribbon);
   const paintedOver = runwaysPaintedOver(ribbon, ribbons);
-  const numberScale = numberSize(ribbon.ends[0].width);
+  const numberScale = numberSize(ribbon.width);
   const centerline = centerlineBetweenNumbers(plate, numberScale);
   const numberStrokes =
     plate.thresholdBars.length === 0
