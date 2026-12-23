@@ -46,6 +46,7 @@ export function AirportMapPage({ code }: Props) {
   const isWide = useMediaQuery(SHELL_BARS_QUERY);
   const { airports, hasFailed: haveAirportsFailed, retry: retryAirports } = useAirportMarkers();
   const [query, setQuery] = useState("");
+  const [isEnterWaiting, setIsEnterWaiting] = useState(false);
   const [isExpanded, setIsExpanded] = useState(false);
   const [layers, setLayers] = useState<MapLayer[]>(DEFAULT_LAYERS);
   const [inView, setInView] = useState<AirportMarker[]>(NO_AIRPORTS);
@@ -83,11 +84,26 @@ export function AirportMapPage({ code }: Props) {
 
   const openAirport = useCallback(({ icaoCode }: AirportMarker) => navigate(`/${icaoCode}`), [navigate]);
 
-  const openBestMatch = () => {
-    const match = bestMatch(listed, query);
-    if (match === null || !isSearching) return;
+  const openBestMatch = useCallback(() => {
+    if (airports === null) {
+      setIsEnterWaiting(true);
+      return;
+    }
+    const match = query.trim() === "" ? null : bestMatch(searchAirports(airports, query), query);
+    if (match === null) return;
     setQuery("");
     openAirport(match);
+  }, [airports, query, openAirport]);
+
+  useEffect(() => {
+    if (airports === null || !isEnterWaiting) return;
+    setIsEnterWaiting(false);
+    openBestMatch();
+  }, [airports, isEnterWaiting, openBestMatch]);
+
+  const changeQuery = (next: string) => {
+    setQuery(next);
+    setIsEnterWaiting(false);
   };
 
   const status =
@@ -102,7 +118,7 @@ export function AirportMapPage({ code }: Props) {
   const header = (
     <PanelHeader
       query={query}
-      onQueryChange={setQuery}
+      onQueryChange={changeQuery}
       onQuerySubmit={openBestMatch}
       isExpanded={isExpanded}
       onExpandedChange={setIsExpanded}
