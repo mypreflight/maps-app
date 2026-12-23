@@ -199,7 +199,8 @@ export function uprightRotation(from: Point, to: Point): number {
 export function computeRunwayPlate(ribbon: RunwayRibbon): RunwayPlate {
   const [head, tail] = ribbon.centerline;
   const bearing = initialBearing(head[0], head[1], tail[0], tail[1]);
-  const { width, length, surfaceType } = ribbon.ends[0];
+  const { width } = ribbon;
+  const { length, surfaceType } = ribbon.ends[0];
   const painted = !UNPAVED.has(surfaceType);
   const thresholdSpan = length - (ribbon.ends[0].displace ?? 0) - (ribbon.ends[1]?.displace ?? 0);
   const reach = (ribbon.ends[1] === undefined ? thresholdSpan : thresholdSpan / 2) - MIDPOINT_CLEARANCE_M;

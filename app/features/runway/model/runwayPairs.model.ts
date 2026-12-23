@@ -15,5 +15,6 @@ export type RunwayRibbon = {
   key: string;
   polygon: [number, number][];
   centerline: [[number, number], [number, number]];
+  width: number;
   ends: Runway[];
 };
