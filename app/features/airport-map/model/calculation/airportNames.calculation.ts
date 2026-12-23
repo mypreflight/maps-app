@@ -11,6 +11,7 @@ const KIND_NAMES: Record<BuildingType, string | null> = {
   hangar: null,
   cargo: null,
   "fire-station": "Fire station",
+  terminal: null,
   other: null,
 };
 

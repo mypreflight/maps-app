@@ -17,7 +17,7 @@ export enum GroundSection {
 }
 
 export type HoldingPointType = "runway" | "ils" | "intermediate";
-export type BuildingType = "hangar" | "cargo" | "fire-station" | "other";
+export type BuildingType = "hangar" | "cargo" | "fire-station" | "terminal" | "other";
 export type NavaidType = "localizer" | "glideslope" | "vor" | "vor-dme" | "vortac";
 export type ConstructionType = "area" | "building" | "taxiway";
 

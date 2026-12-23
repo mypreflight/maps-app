@@ -56,6 +56,22 @@ const EMPTY_RECORDS: AirportRecords = { runways: [], terminals: [], parkingPosit
 
 const warsawGround: GroundDetail = {
   ...NO_GROUND_DETAIL,
+  buildings: [
+    {
+      id: "way/2",
+      name: null,
+      type: "terminal",
+      outlines: [
+        [
+          [20.968, 52.1712],
+          [20.9705, 52.1705],
+          [20.9701, 52.1699],
+          [20.9676, 52.1706],
+          [20.968, 52.1712],
+        ],
+      ],
+    },
+  ],
   taxiways: [
     {
       id: "way/1",
