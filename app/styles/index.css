@@ -1,0 +1,23 @@
+@import "tailwindcss";
+@import "tailwindcss-safe-area";
+@import "tw-animate-css";
+@import "leaflet/dist/leaflet.css";
+@import "flowbite-react/plugin/tailwindcss";
+@import "./base.css";
+@import "./utilities.css";
+@import "./airport-map.css";
+@import "./airport-markers.css";
+@import "./scrollbars.css";
+
+@source "../../.flowbite-react/class-list.json";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-sans: "Noto Sans", sans-serif;
+  --font-display: "Noto Sans", sans-serif;
+  --font-mono: "Roboto Mono", monospace;
+  --text-2xs: 0.6875rem;
+  --tracking-wide: 0.06em;
+  --tracking-wider: 0.08em;
+}

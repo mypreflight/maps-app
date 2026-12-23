@@ -1,0 +1,66 @@
+name: "release"
+
+on:
+  push:
+    branches: [ "main" ]
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: "pages"
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: "ubuntu-latest"
+    environment: build
+    steps:
+      - name: "Checkout"
+        uses: "actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1" # v7.0.1
+      - name: "Setup Node"
+        uses: "actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce" # v7.2.0
+        with:
+          node-version: "26.x"
+      - name: "Install dependencies"
+        run: npm ci
+      - name: "Build"
+        run: npm run build
+        env:
+          VITE_CARTO_API_KEY: ${{ vars.VITE_CARTO_API_KEY }}
+      - name: "Keep the chunks of builds deployed in the last 30 days"
+        run: |
+          live_origin="$(gh api "repos/$GITHUB_REPOSITORY/pages" --jq .html_url)"
+          node bin/keep_previous_chunks.mjs build/client "$live_origin" 30
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: "Upload artifact"
+        uses: "actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9" # v5.0.0
+        with:
+          path: ./build/client
+
+  release:
+    runs-on: "ubuntu-24.04"
+    environment: tag
+    steps:
+      - name: "Checkout"
+        uses: "actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1" # v7.0.1
+      - name: "Release and push git tag"
+        run: git tag $(jq -r '.version' package.json) && git push --tags
+      - name: "Create a GitHub release"
+        run: gh release create $(jq -r '.version' package.json) --generate-notes
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  deploy:
+    environment:
+      name: production
+      url: ${{ steps.deployment.outputs.page_url }}
+    needs: "build"
+    runs-on: "ubuntu-24.04"
+    steps:
+      - name: "Deploy to GitHub Pages"
+        id: "deployment"
+        uses: "actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346" # v5.0.1

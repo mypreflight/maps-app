@@ -1,0 +1,1 @@
+export const CENTERLINES_ZOOM_THRESHOLD = 14;
