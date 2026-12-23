@@ -42,20 +42,6 @@ export const OpenByCode: Story = {
   },
 };
 
-/** A terminal building that isn't in the airport's terminals is drawn like one, and goes with them. */
-export const TerminalBuilding: Story = {
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    const buildings = () => canvasElement.querySelectorAll(".chart-buildings-layer path.terminal-polygon");
-    await waitFor(() => expect(canvas.queryByText("Loading the airports")).toBeNull());
-    await userEvent.type(canvas.getByLabelText("Search airports"), "waw{Enter}");
-    const terminals = await canvas.findByRole("checkbox", { name: /Terminals/ });
-    await waitFor(() => expect(buildings()).toHaveLength(1));
-    await userEvent.click(terminals);
-    await waitFor(() => expect(buildings()).toHaveLength(0));
-  },
-};
-
 /** Letters with marks are found without typing the mark. */
 export const WithoutTaxiways: Story = {
   play: async ({ canvasElement }) => {
@@ -82,5 +68,19 @@ export const FailedThenRetried: Story = {
     await userEvent.type(canvas.getByLabelText("Search airports"), "EPWA{Enter}");
     await userEvent.click(await canvas.findByRole("button", { name: "Try again" }));
     await expect(await canvas.findByRole("checkbox", { name: /Runways/ })).toBeInTheDocument();
+  },
+};
+
+/** A terminal building that isn't in the airport's terminals is drawn like one, and goes with them. */
+export const TerminalBuilding: Story = {
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const buildings = () => canvasElement.querySelectorAll(".chart-buildings-layer path.terminal-polygon");
+    await waitFor(() => expect(canvas.queryByText("Loading the airports")).toBeNull());
+    await userEvent.type(canvas.getByLabelText("Search airports"), "waw{Enter}");
+    const terminals = await canvas.findByRole("checkbox", { name: /Terminals/ });
+    await waitFor(() => expect(buildings()).toHaveLength(1));
+    await userEvent.click(terminals);
+    await waitFor(() => expect(buildings()).toHaveLength(0));
   },
 };
