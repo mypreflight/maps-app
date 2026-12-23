@@ -147,12 +147,16 @@ export function toAirportMap(ground: GroundDetail, records: AirportRecords): Air
   const terminalPaths = terminals.flatMap(({ shape }) =>
     shape ? [shape.map(({ latitude, longitude }): LatLngTuple => [latitude, longitude])] : [],
   );
+  const buildings = ground.buildings.flatMap(({ id, type, outlines }) =>
+    outlines.map((outline, index) => ({ id: partId(id, index), kind: type, path: toPath(outline) })),
+  );
+  const terminalBuildingPaths = buildings.filter(({ kind }) => kind === "terminal").map(({ path }) => path);
   return {
     stands,
     standNames: standNames(stands, joinedStandLines),
     gateNames: gateNames(gates),
     terminalNames: terminalNames(terminals),
-    apronNames: apronNames(aprons, taxiways, terminalPaths),
+    apronNames: apronNames(aprons, taxiways, [...terminalPaths, ...terminalBuildingPaths]),
     taxiways,
     pavement: taxiwayPavement(taxiways, runwayStrips),
     disusedPaths: ground.taxiways.filter(({ inUse }) => !inUse).map(({ path }) => toPath(path)),
@@ -161,9 +165,7 @@ export function toAirportMap(ground: GroundDetail, records: AirportRecords): Air
     standLines: joinedStandLines,
     aprons,
     deicingPads: toDeicingPads(ground.aprons),
-    buildings: ground.buildings.flatMap(({ id, type, outlines }) =>
-      outlines.map((outline, index) => ({ id: partId(id, index), kind: type, path: toPath(outline) })),
-    ),
+    buildings,
     controlTowers: ground.controlTowers.map(({ id, position }) => ({ id, position: toPosition(position) })),
     jetBridges: ground.jetBridges.map(({ id, isMovable, path }) => ({ id, movable: isMovable, path: toPath(path) })),
     approachLights: ground.approachLights.map(({ id, color, position }) => ({
