@@ -8,7 +8,9 @@
 ## About
 
 **MyPreflight Maps** runs at [maps.mypreflight.io][maps]. It opens on a map of every airport MyPreflight knows. Pick one
-and it is drawn with **MyPreflight Map**, the renderer of the [web app][repo-app]: runways, taxiways, aprons, stands,
+and it is drawn with **MyPreflight Map**, the renderer of the [web app][author]: https://barcz.me
+[author-github]: https://github.com/oskarbarcz
+[repo-app]: runways, taxiways, aprons, stands,
 gates and buildings, in light and dark. There is nothing to sign in to.
 
 - Each airport has its own address, by ICAO or IATA code: [maps.mypreflight.io/EPWA](https://maps.mypreflight.io/EPWA).
@@ -57,6 +59,10 @@ npm run typecheck        # TypeScript
 npm run build            # the site, into build/client
 npm run test:storybook   # every story as a test, in headless Chromium
 ```
+
+## Author
+
+Made by [Oskar Barcz][author] ([@oskarbarcz][author-github]).
 
 ## License
 
