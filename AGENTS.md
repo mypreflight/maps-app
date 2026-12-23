@@ -30,7 +30,7 @@ The code that draws an airport comes from `mypreflight/app` and keeps the same p
 - `app/features/{runway,terminal,gate,parking-position,city,country}/`, `app/features/airport/components/Briefing/StandPopupCard.tsx`
 - `app/shared/lib/`, `app/styles/airport-map.css`, `app/styles/utilities.css`, `public/map-styles/`
 
-It was copied from app 2.180.0. **Change how the map looks in the app first, then copy the files here**; a fix made only here is lost at the next copy. Differences on purpose: `MapTileLayer.tsx`, `MapAttribution.tsx`, `utilities.css` and `groundDetail.model.ts` are trimmed, `ground-detail/service.ts` holds only the public read, and each slice's `index.ts` exports the model only, so no form or Operations code comes along.
+It was copied from app 2.182.0. **Change how the map looks in the app first, then copy the files here**; a fix made only here is lost at the next copy. Differences on purpose: `MapTileLayer.tsx`, `MapAttribution.tsx`, `utilities.css` and `groundDetail.model.ts` are trimmed, `ground-detail/service.ts` holds only the public read, and each slice's `index.ts` exports the model only, so no form or Operations code comes along.
 
 What is this repo's own: `app/features/airport/` (the page, panel, markers, camera and search), `app/routes/`, `app/root.tsx`, `app/shared/api/fetchPublic.ts` and `app/styles/airport-markers.css`.
 
