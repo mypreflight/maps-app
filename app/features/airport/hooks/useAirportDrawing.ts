@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { Airport } from "~/features/airport/model/airport.model";
 import { AirportService } from "~/features/airport/service";
 import { loadAirportMap } from "~/features/airport-map/infra/loadAirportMap";
@@ -38,10 +38,11 @@ async function loadDrawing(airportId: string, onPlace: (place: AirportPlace) => 
   return { ...place, chart };
 }
 
-/** The place comes first, so the map can move there while the ground is still drawn. */
+/** The place comes first, so the map can move there while the ground is still drawn. A drawn airport is kept for the visit. */
 export function useAirportDrawing(airportId: string | null) {
   const [progress, setProgress] = useState<Progress | null>(null);
   const [attempt, setAttempt] = useState(0);
+  const drawn = useRef(new Map<string, AirportDrawing>());
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: a new attempt loads the same airport again
   useEffect(() => {
@@ -51,9 +52,14 @@ export function useAirportDrawing(airportId: string | null) {
       if (isCurrent) setProgress({ airportId, ...next });
     };
 
-    show({ place: null, drawing: null, hasFailed: false });
+    const known = drawn.current.get(airportId) ?? null;
+    show({ place: known, drawing: known, hasFailed: false });
+    if (known !== null) return;
     loadDrawing(airportId, (place) => show({ place, drawing: null, hasFailed: false })).then(
-      (drawing) => show({ place: drawing, drawing, hasFailed: false }),
+      (drawing) => {
+        drawn.current.set(airportId, drawing);
+        show({ place: drawing, drawing, hasFailed: false });
+      },
       (error: unknown) => {
         console.error("Cannot draw the airport", error);
         show({ place: null, drawing: null, hasFailed: true });

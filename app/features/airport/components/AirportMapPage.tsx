@@ -1,3 +1,4 @@
+import L from "leaflet";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { MapContainer } from "react-leaflet";
 import { useNavigate } from "react-router";
@@ -26,6 +27,7 @@ import {
 import { countLayers } from "~/features/airport/model/calculation/layerCounts.calculation";
 import { DEFAULT_LAYERS, type MapLayer } from "~/features/airport/model/mapLayer.model";
 import { countAirports } from "~/features/airport/model/mapper/airportText.mapper";
+import { AirportZoomStages } from "~/features/airport-map/components/AirportZoomStages";
 import { ChartMovement } from "~/features/airport-map/components/ChartMovement";
 import { MapTileLayer } from "~/features/flight/components/Map/Element/MapTileLayer";
 import { MapWorldConstraint } from "~/features/flight/components/Map/Element/MapWorldConstraint";
@@ -37,6 +39,8 @@ type Props = {
 };
 
 const NO_AIRPORTS: AirportMarker[] = [];
+/** With no airport drawn, the zoom stages only fade the names of the airports in. */
+const NO_BOUNDS = L.latLngBounds([0, 0], [0, 0]);
 const START_CENTER: [number, number] = [50, 10];
 const START_ZOOM = 4;
 const WITHOUT_TAXIWAYS = "Taxiways aren’t in yet. The map shows runways, terminals and stands.";
@@ -58,7 +62,6 @@ export function AirportMapPage({ code }: Props) {
 
   const isSearching = query.trim() !== "";
   const listed = isSearching ? searchAirports(known, query) : inView;
-  const others = useMemo(() => known.filter(({ id }) => id !== open?.id), [known, open]);
   const showsList = open === null || isSearching;
   const flagshipCount = groupByQuality(listed).flagship.length;
 
@@ -81,6 +84,11 @@ export function AirportMapPage({ code }: Props) {
     setQuery("");
     setIsExpanded(false);
   }, [open?.id]);
+
+  const followMap = useCallback(
+    (airport: AirportMarker | null) => navigate(airport === null ? "/" : `/${airport.icaoCode}`, { replace: true }),
+    [navigate],
+  );
 
   const openAirport = useCallback(({ icaoCode }: AirportMarker) => navigate(`/${icaoCode}`), [navigate]);
 
@@ -143,12 +151,16 @@ export function AirportMapPage({ code }: Props) {
           airports={known}
           isWide={isWide}
           bounds={bounds}
+          openId={open?.id ?? null}
           isAirportOpen={code !== null}
           onAirportsInView={setInView}
+          onAirportInView={followMap}
         />
-        <AirportMarkers airports={others} onOpen={openAirport} />
-        {drawing && bounds && (
+        <AirportMarkers airports={known} drawnId={drawing?.airport.id ?? null} onOpen={openAirport} />
+        {drawing && bounds ? (
           <AirportLayer key={drawing.airport.id} drawing={drawing} bounds={bounds} layers={layers} />
+        ) : (
+          <AirportZoomStages bounds={NO_BOUNDS} />
         )}
         <ZoomControl />
       </MapContainer>
