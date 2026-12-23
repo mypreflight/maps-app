@@ -2,6 +2,7 @@ import L from "leaflet";
 import { useEffect, useRef } from "react";
 import { useMap, useMapEvents } from "react-leaflet";
 import type { AirportMarker } from "~/features/airport/model/airport.model";
+import { airportInView } from "~/features/airport/model/calculation/airportInView.calculation";
 import {
   type MapPadding,
   PHONE_AIRPORT_PADDING,
@@ -14,8 +15,14 @@ type Props = {
   airports: AirportMarker[];
   isWide: boolean;
   bounds: L.LatLngBounds | null;
+  openId: string | null;
   isAirportOpen: boolean;
   onAirportsInView: (airports: AirportMarker[]) => void;
+  onAirportInView: (airport: AirportMarker | null) => void;
+};
+
+type MapsChoice = {
+  airportId: string | null;
 };
 
 type View = {
@@ -43,12 +50,25 @@ function visibleBounds(map: L.Map, isWide: boolean): L.LatLngBounds {
   return L.latLngBounds(map.containerPointToLatLng([left, 0]), map.containerPointToLatLng([x, bottom]));
 }
 
-export function MapCamera({ airports, isWide, bounds, isAirportOpen, onAirportsInView }: Props) {
+/**
+ * Moves the map to the airport someone opens, and opens the airport the map is brought to. An airport the map opened or
+ * closed by itself leaves the view alone.
+ */
+export function MapCamera({
+  airports,
+  isWide,
+  bounds,
+  openId,
+  isAirportOpen,
+  onAirportsInView,
+  onAirportInView,
+}: Props) {
   const map = useMap();
   const listView = useRef<View | null>(null);
   const isPlaced = useRef(false);
-  const isAtAirport = useRef(false);
   const isFirstView = useRef(true);
+  const shownId = useRef<string | null>(null);
+  const mapsChoice = useRef<MapsChoice | null>(null);
 
   const reportInView = () => {
     if (!isPlaced.current || isAirportOpen) return;
@@ -56,7 +76,22 @@ export function MapCamera({ airports, isWide, bounds, isAirportOpen, onAirportsI
     onAirportsInView(airports.filter(({ location }) => visible.contains([location.latitude, location.longitude])));
   };
 
-  useMapEvents({ moveend: reportInView, resize: reportInView });
+  const follow = () => {
+    const isOnItsWay = isAirportOpen ? openId === null || openId !== shownId.current : shownId.current !== null;
+    if (!isPlaced.current || isOnItsWay) return;
+    const airport = airportInView(airports, visibleBounds(map, isWide).getCenter(), map.getZoom(), openId);
+    const airportId = airport?.id ?? null;
+    if (airportId === openId || mapsChoice.current?.airportId === airportId) return;
+    mapsChoice.current = { airportId };
+    onAirportInView(airport);
+  };
+
+  const settle = () => {
+    follow();
+    reportInView();
+  };
+
+  useMapEvents({ zoom: follow, moveend: settle, resize: reportInView });
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: the camera follows the open airport, not the panel's width
   useEffect(() => {
@@ -64,23 +99,31 @@ export function MapCamera({ airports, isWide, bounds, isAirportOpen, onAirportsI
       map.fitBounds(START_BOUNDS, fitOptions(isWide ? WIDE_PADDING : PHONE_LIST_PADDING));
       isPlaced.current = true;
     }
-    if (isAirportOpen) {
-      if (bounds === null) return;
-      if (!isAtAirport.current && !isFirstView.current) {
+    if (isAirportOpen && openId === null) return;
+    if (mapsChoice.current !== null && mapsChoice.current.airportId === openId) {
+      shownId.current = openId;
+      listView.current = null;
+      return;
+    }
+    if (openId !== null) {
+      if (bounds === null || shownId.current === openId) return;
+      mapsChoice.current = null;
+      if (shownId.current === null && !isFirstView.current) {
         listView.current = { center: map.getCenter(), zoom: map.getZoom() };
       }
       map.fitBounds(bounds, fitOptions(isWide ? WIDE_PADDING : PHONE_AIRPORT_PADDING));
-      isAtAirport.current = true;
+      shownId.current = openId;
       return;
     }
-    if (isAtAirport.current) {
+    if (shownId.current !== null) {
       const view = listView.current ?? { center: map.getCenter(), zoom: ZOOM_BACK_OUT };
       map.setView(view.center, view.zoom, { animate: false });
     }
-    isAtAirport.current = false;
+    mapsChoice.current = null;
+    shownId.current = null;
     isFirstView.current = false;
     listView.current = null;
-  }, [map, isAirportOpen, bounds]);
+  }, [map, isAirportOpen, openId, bounds]);
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: the map's own moves report through its events
   useEffect(reportInView, [airports, isAirportOpen, isWide]);

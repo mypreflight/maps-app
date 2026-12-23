@@ -1,24 +1,13 @@
 .airport-marker {
   --airport-marker-paper: #ffffff;
   --airport-marker-ink: #4b5563;
-  --airport-marker-cluster: #9ca3af;
-  --airport-marker-count: #374151;
-  --airport-marker-halo: #ffffff;
   display: grid;
   place-items: center;
-  font-family: var(--font-sans);
-  font-size: 12px;
-  line-height: 16px;
 }
-
 .dark .airport-marker {
   --airport-marker-paper: #111827;
   --airport-marker-ink: #9ca3af;
-  --airport-marker-cluster: #6b7280;
-  --airport-marker-count: #e5e7eb;
-  --airport-marker-halo: #030712;
 }
-
 .airport-marker-dot {
   box-sizing: border-box;
   width: 10.5px;
@@ -27,39 +16,58 @@
   border-radius: 50%;
   background: var(--airport-marker-paper);
 }
-
-.airport-marker-code {
-  position: absolute;
-  top: 30px;
-  left: 50%;
-  translate: -50% 0;
-  color: var(--airport-marker-ink);
-  paint-order: stroke;
-  -webkit-text-stroke: 3px var(--airport-marker-halo);
-}
-
 .airport-marker-flagship .airport-marker-dot {
   background: var(--airport-marker-ink);
 }
-
-.airport-marker-flagship .airport-marker-code {
-  font-weight: 600;
-}
-
-.airport-marker-cluster {
-  display: grid;
-  place-items: center;
-  box-sizing: border-box;
-  width: 26px;
-  height: 26px;
-  border: 1px solid var(--airport-marker-cluster);
-  border-radius: 50%;
-  background: var(--airport-marker-paper);
-  color: var(--airport-marker-count);
-  font-weight: 600;
-}
-
-.airport-marker:hover .airport-marker-dot,
-.airport-marker:hover .airport-marker-cluster {
+.airport-marker:hover .airport-marker-dot {
   border-color: #6875f5;
+}
+.airport-marker-label {
+  top: calc(50% + 3px);
+  left: 50%;
+}
+.airport-marker-label .chart-far-label__name {
+  pointer-events: none;
+}
+.airport-chart .chart-far-label {
+  text-shadow:
+    0 0 2px #fff,
+    0 0 3px #fff,
+    0 0 5px #fff;
+}
+.dark .airport-chart .chart-far-label {
+  text-shadow:
+    0 0 2px #0b0e14,
+    0 0 3px #0b0e14,
+    0 0 5px #0b0e14;
+}
+
+/* The point hands over to the drawing: one fades out as the other fades in. */
+@keyframes airport-marker-out {
+  to {
+    opacity: 0;
+    visibility: hidden;
+  }
+}
+@keyframes airport-drawing-in {
+  from {
+    opacity: 0;
+  }
+}
+.airport-marker.airport-marker-drawn {
+  pointer-events: none;
+  animation: airport-marker-out 300ms ease-out forwards;
+}
+.leaflet-chart-ground-sheet-pane > svg,
+.leaflet-chart-runway-sheet-pane > svg,
+.leaflet-chart-far-label-pane > * {
+  animation: airport-drawing-in 300ms ease-out;
+}
+@media (prefers-reduced-motion: reduce) {
+  .airport-marker-drawn,
+  .leaflet-chart-ground-sheet-pane > svg,
+  .leaflet-chart-runway-sheet-pane > svg,
+  .leaflet-chart-far-label-pane > * {
+    animation-duration: 1ms;
+  }
 }
