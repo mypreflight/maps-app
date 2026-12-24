@@ -35,7 +35,7 @@ export const links: Route.LinksFunction = () => [
   },
   { rel: "icon", type: "image/svg+xml", href: "/favicon.svg" },
   { rel: "shortcut icon", type: "shortcut icon", href: "/favicon.ico" },
-  { rel: "apple-touch-icon", href: "/icons/maps-apple-touch-icon.png", sizes: "180x180" },
+  { rel: "apple-touch-icon", href: "/icons/maps-pin-apple-touch-icon.png", sizes: "180x180" },
   { rel: "manifest", href: "/site.webmanifest" },
   ...appleSplashScreenLinks,
 ];
