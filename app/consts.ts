@@ -2,6 +2,7 @@ export const SITE_TITLE = "MyPreflight Maps";
 export const SITE_URL = "https://maps.mypreflight.io";
 export const APP_URL = "https://app.mypreflight.io";
 export const AUTHOR = { name: "Oskar Barcz", url: "https://barcz.me" };
+export const SITE_HEADING = "Airport maps for flight simulation";
 export const SITE_HEADLINE = "MyPreflight Maps: airport maps for flight simulation";
 export const SITE_DESCRIPTION =
   "Free airport maps for flight simulation. See the runways, taxiways, terminals, stands and gates of any airport we hold, drawn like a printed chart.";

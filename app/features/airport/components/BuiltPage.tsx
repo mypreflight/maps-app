@@ -1,3 +1,4 @@
+import { SITE_HEADING } from "~/consts";
 import { AirportDetails } from "~/features/airport/components/Panel/AirportDetails";
 import { AirportListBody } from "~/features/airport/components/Panel/AirportListBody";
 import { AirportPanel } from "~/features/airport/components/Panel/AirportPanel";
@@ -30,6 +31,7 @@ export function BuiltPage({ data }: Props) {
 
   return (
     <main className="relative h-dvh w-full overflow-hidden bg-gray-100 dark:bg-gray-950">
+      {facts === null && <h1 className="sr-only">{SITE_HEADING}</h1>}
       <AirportPanel fillsHeight={facts === null}>
         {facts === null ? header : <div className="hidden md:block">{header}</div>}
         {facts === null ? (

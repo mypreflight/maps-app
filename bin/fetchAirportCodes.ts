@@ -11,7 +11,7 @@ export async function fetchAirportCodes(): Promise<string[]> {
     try {
       const response = await fetch(`${host}/api/v1/airport/marker`);
       const airports: AirportMarker[] = response.ok ? await response.json() : [];
-      if (airports.length > 0) return airports.flatMap(({ icaoCode, iataCode }) => [icaoCode, iataCode]);
+      if (airports.length > 0) return airports.flatMap(({ icaoCode, iataCode }) => [icaoCode, iataCode]).filter(Boolean);
       failure = response.ok ? "holds no airports" : `answered ${response.status}`;
     } catch (error) {
       failure = `failed: ${String(error)}`;
