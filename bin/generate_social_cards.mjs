@@ -53,10 +53,10 @@ function cardPage({ heading, codes, text, picture }) {
   h1 { font-size: ${headingSize}px; line-height: 1.12; letter-spacing: -0.02em; color: #111827; text-wrap: pretty; }
   .codes { margin-top: 20px; font: 500 34px/1 "Roboto Mono", monospace; color: #5850ec; }
   .subject { margin-top: 18px; font-size: 24px; line-height: 1.4; }
-  .brand { margin-top: auto; display: flex; align-items: center; gap: 14px; font-size: 30px; line-height: 1; }
-  .brand img { height: 50px; }
+  .brand { margin-top: auto; display: flex; align-items: center; gap: 13.5px; font-size: 30px; line-height: 1; }
+  .brand img { height: 48px; }
   .brand span { color: #6b7280; }
-  .credit { color: #4b5563; position: absolute; right: 24px; bottom: 18px; font-size: 15px; }
+  .credit { position: absolute; right: 16px; bottom: 12px; padding: 4px 8px; border-radius: 4px; background: rgb(255 255 255 / 0.75); color: #4b5563; font-size: 15px; }
 </style></head><body>
 ${picture}
 <div class="words">
