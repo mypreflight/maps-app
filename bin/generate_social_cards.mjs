@@ -14,7 +14,8 @@ const drawnFile = "cards.json";
 /** Raise it when the card or the renderer changes how an airport looks, so every card is drawn again. */
 const design = 1;
 
-const [only] = process.argv.slice(2);
+/** Codes given on the command line draw only those airports, to look at a change. */
+const wanted = process.argv.slice(2);
 const pagesAtOnce = 4;
 const attempts = 2;
 const card = { width: 1200, height: 630 };
@@ -48,7 +49,7 @@ async function fetchJson(url) {
   return response.json();
 }
 
-/** The built site answers under its own address, so the API treats it as the live one. */
+/** The built site answers under its own address. */
 async function serveBuild(context) {
   await context.route(`${site}/**`, async (route) => {
     const { pathname } = new URL(route.request().url());
@@ -59,6 +60,16 @@ async function serveBuild(context) {
     } catch {
       await route.fulfill({ status: 404, body: "" });
     }
+  });
+}
+
+/** Cloudflare keeps what the live site reads for an hour or more. Read from here, the API answers with the data of now. */
+async function serveFreshData(context) {
+  await context.route(`${api}/**`, async (route) => {
+    const response = await fetch(route.request().url());
+    const body = Buffer.from(await response.arrayBuffer());
+    const headers = { "access-control-allow-origin": "*", "content-type": "application/json" };
+    await route.fulfill({ status: response.status, headers, body });
   });
 }
 
@@ -118,8 +129,9 @@ async function draw(context, { code, file, ...words }) {
 async function withBrowser(run) {
   const browser = await chromium.launch({ args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader"] });
   try {
-    const context = await browser.newContext({ colorScheme: "light", serviceWorkers: "block" });
+    const context = await browser.newContext({ colorScheme: "light", reducedMotion: "reduce", serviceWorkers: "block" });
     await serveBuild(context);
+    await serveFreshData(context);
     await run(context);
   } finally {
     await browser.close();
@@ -128,7 +140,7 @@ async function withBrowser(run) {
 
 await mkdir(output, { recursive: true });
 
-if (only === "--site") {
+if (wanted.includes("--site")) {
   await withBrowser((context) =>
     draw(context, {
       code: "EHAM",
@@ -157,7 +169,9 @@ async function reuse(file) {
 }
 
 const built = new Set(await readdir(directory));
-const airports = (await fetchJson(`${api}/api/v1/airport/marker`)).filter(({ icaoCode }) => built.has(`${icaoCode}.html`));
+const airports = (await fetchJson(`${api}/api/v1/airport/marker`)).filter(
+  ({ icaoCode }) => built.has(`${icaoCode}.html`) && (wanted.length === 0 || wanted.includes(icaoCode)),
+);
 const live = await fetchJson(`${site}/social/${drawnFile}?at=${Date.now()}`).catch(() => ({}));
 const drawn = {};
 const waiting = [];
@@ -174,7 +188,7 @@ if (waiting.length > 0) {
   await withBrowser((context) =>
     inParallel(waiting, pagesAtOnce, async ({ airport, print, file }) => {
       const { icaoCode: code, iataCode, name, city, country } = airport;
-      const words = { heading: name, codes: `${code} · ${iataCode}`, text: `${city.name}, ${country.name}` };
+      const words = { heading: name, codes: [code, iataCode].filter(Boolean).join(" · "), text: `${city.name}, ${country.name}` };
       for (let attempt = 1; attempt <= attempts; attempt++) {
         try {
           await draw(context, { code, file, ...words });
