@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import { copyFile, readdir, readFile, rename, rm, writeFile } from "node:fs/promises";
+import { constants, copyFile, readdir, readFile, rename, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 
 const site = "https://maps.mypreflight.io";
@@ -13,6 +13,19 @@ const codes = entries.filter((entry) => entry.isDirectory() && /^[A-Z0-9]{3,4}$/
 async function flatten(code) {
   await rename(join(directory, code, "index.html"), join(directory, `${code}.html`));
   await rm(join(directory, code), { recursive: true });
+}
+
+/** GitHub Pages tells /EPWA from /epwa. The copy names /EPWA as its address, so search engines count the two as one page. */
+async function answerInLowerCase(code) {
+  try {
+    await copyFile(
+      join(directory, `${code}.html`),
+      join(directory, `${code.toLowerCase()}.html`),
+      constants.COPYFILE_EXCL,
+    );
+  } catch (error) {
+    if (error.code !== "EEXIST") throw error; // A disk that ignores case, as on a Mac, already answers it.
+  }
 }
 
 async function canonicalOf(page) {
@@ -35,6 +48,8 @@ await writeFile(
   `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.join("\n")}\n</urlset>\n`,
 );
 
-/** Any other address, such as /epwa or an airport added since, opens the site from this page. */
+await Promise.all(codes.map(answerInLowerCase));
+
+/** Any other address, such as an airport added since, opens the site from this page. */
 await copyFile(join(directory, "__spa-fallback.html"), join(directory, "404.html"));
 console.log(`${codes.length} pages for ${airports.length} airports, and a sitemap of ${urls.length} addresses.`);
