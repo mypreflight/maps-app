@@ -40,6 +40,16 @@ export function useMapTurnGestures(map: L.Map | null, frame: HTMLElement | null)
     let lastAngle: number | null = null;
     let twisted = 0;
     let isTurning = false;
+    let waiting = 0;
+    let nextFrame = 0;
+
+    /** A phone reports its fingers more often than it draws, so the turn waits for the next frame. */
+    const turnWaiting = () => {
+      window.cancelAnimationFrame(nextFrame);
+      nextFrame = 0;
+      if (waiting !== 0) turnMap(map, mapTurn(map) + waiting);
+      waiting = 0;
+    };
 
     const settle = () => {
       if (Math.abs(mapTurn(map)) < NEARLY_NORTH && mapTurn(map) !== 0) turnNorthUp(map, middlePivot(map));
@@ -60,13 +70,18 @@ export function useMapTurnGestures(map: L.Map | null, frame: HTMLElement | null)
       const change = normalizeDegrees(angle - lastAngle);
       lastAngle = angle;
       twisted += change;
-      if (isTurning) turnMap(map, mapTurn(map) + change);
-      else isTurning = Math.abs(twisted) > TWIST_BEFORE_TURNING;
+      if (!isTurning) {
+        isTurning = Math.abs(twisted) > TWIST_BEFORE_TURNING;
+        return;
+      }
+      waiting += change;
+      if (nextFrame === 0) nextFrame = window.requestAnimationFrame(turnWaiting);
     };
 
     const endTwist = () => {
       if (lastAngle === null) return;
       lastAngle = null;
+      turnWaiting();
       if (isTurning || mapTurn(map) !== 0) afterPinch(map, settle);
       isTurning = false;
     };
@@ -115,13 +130,14 @@ export function useMapTurnGestures(map: L.Map | null, frame: HTMLElement | null)
 
     return () => {
       listeners.abort();
+      window.cancelAnimationFrame(nextFrame);
       map.off("turn", flipOver);
       release();
     };
   }, [map, frame]);
 }
 
-export function useMapTurn(map: L.Map | null): number {
+export function useIsTurned(map: L.Map | null): boolean {
   return useSyncExternalStore(
     (onChange) => {
       map?.on("turn", onChange);
@@ -129,7 +145,7 @@ export function useMapTurn(map: L.Map | null): number {
         map?.off("turn", onChange);
       };
     },
-    () => (map === null ? 0 : mapTurn(map)),
-    () => 0,
+    () => map !== null && mapTurn(map) !== 0,
+    () => false,
   );
 }

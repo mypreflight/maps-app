@@ -1,18 +1,26 @@
 /* The map element turns under the finger, and what is read on it turns back. See mapTurn.ts and turnedLabels.ts. */
-.leaflet-container {
-  transform: rotate(var(--map-turn, 0deg));
+
+/* Not inherited, so turning a label doesn't work out the style of everything inside it again. */
+@property --label-turn {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 0deg;
+}
+
+/* Leaflet moves the map. Without this, MapLibre measures the page on every touch as well. */
+.leaflet-gl-layer {
+  pointer-events: none;
 }
 .leaflet-gl-layer .maplibregl-canvas-container {
   position: absolute;
   inset: 0;
-  transform: rotate(calc(-1 * var(--map-turn, 0deg)));
 }
 /* The popup's point is 20 px under the card: its margin and its offset. */
 .map-stand-popup .leaflet-popup-content-wrapper {
-  rotate: calc(-1 * var(--map-turn, 0deg));
+  rotate: calc(-1 * var(--popup-turn, 0deg));
   transform-origin: 50% calc(100% + 20px);
 }
 .map-stand-popup .leaflet-popup-tip-container {
-  rotate: calc(-1 * var(--map-turn, 0deg));
+  rotate: calc(-1 * var(--popup-turn, 0deg));
   transform-origin: 50% 21px;
 }

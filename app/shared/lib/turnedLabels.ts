@@ -1,5 +1,12 @@
 import L from "leaflet";
-import { containerToFramePoint, frameSize, mapTurn, normalizeDegrees } from "~/shared/lib/mapTurn";
+import {
+  containerToFramePoint,
+  frameSize,
+  LABEL_TURN,
+  mapTurn,
+  normalizeDegrees,
+  UPRIGHT_CLASS,
+} from "~/shared/lib/mapTurn";
 
 /**
  * What a label does when the map under it turns:
@@ -20,11 +27,12 @@ type OpenPopup = L.Popup & {
 };
 
 type OpenTooltip = L.Tooltip & {
+  _map: L.Map;
   _container: HTMLElement;
 };
 
 const FLIP = "--label-flip";
-const UPRIGHT = " rotate(calc(-1 * var(--map-turn, 0deg)))";
+const UPRIGHT = ` rotate(calc(-1 * var(${LABEL_TURN}, 0deg)))`;
 const ALONG = ` rotate(var(${FLIP}, 0deg))`;
 const ALONG_CLASS = "map-label-along";
 const ON_THE_GROUND = /map-runway-end|chart-papi|<svg[^>]*rotate\(/;
@@ -32,6 +40,7 @@ const ANGLE = /rotate\((-?[\d.]+)deg\)/;
 const SCREEN_EDGE_PX = 16;
 
 const behaviours = new WeakMap<L.Icon | L.DivIcon, Behaviour>();
+const angles = new WeakMap<HTMLElement, number>();
 
 function behaviourOf(icon: L.Icon | L.DivIcon): Behaviour {
   const known = behaviours.get(icon);
@@ -44,8 +53,13 @@ function behaviourOf(icon: L.Icon | L.DivIcon): Behaviour {
 }
 
 function flip(element: HTMLElement, turn: number) {
-  const angle = Number(ANGLE.exec(element.innerHTML)?.[1] ?? 0);
+  const angle = angles.get(element) ?? 0;
   element.style.setProperty(FLIP, Math.abs(normalizeDegrees(angle + turn)) > 90 ? "180deg" : "0deg");
+}
+
+function holdUpright(element: HTMLElement, map: L.Map) {
+  element.classList.add(UPRIGHT_CLASS);
+  element.style.setProperty(LABEL_TURN, `${mapTurn(map)}deg`);
 }
 
 export function flipLabels(map: L.Map) {
@@ -71,7 +85,11 @@ L.Marker.include({
     const anchor = iconAnchor === undefined ? size.divideBy(2) : L.point(iconAnchor);
     element.style.transformOrigin = `${anchor.x}px ${anchor.y}px`;
     element.style.transform += behaviour === "along" ? ALONG : UPRIGHT;
-    if (behaviour === "along" && map !== undefined) flip(element, mapTurn(map));
+    if (map === undefined) return;
+    if (behaviour === "along") {
+      angles.set(element, Number(ANGLE.exec(element.innerHTML)?.[1] ?? 0));
+      flip(element, mapTurn(map));
+    } else holdUpright(element, map);
   },
 });
 
@@ -82,6 +100,7 @@ L.Tooltip.include({
     const { x, y } = L.point(this.options.offset ?? [0, 0]);
     this._container.style.transformOrigin = `calc(50% - ${x}px) calc(100% - ${y}px)`;
     this._container.style.transform += UPRIGHT;
+    holdUpright(this._container, this._map);
   },
 });
 

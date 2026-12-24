@@ -141,17 +141,17 @@ export const TurnedWithCtrl: Story = {
     await waitFor(() => expect(canvas.queryByText("Loading the airports")).toBeNull());
     const map = canvasElement.querySelector<HTMLElement>(".leaflet-container");
     if (map === null) throw new Error("The map isn't there");
-    const turn = () => map.style.getPropertyValue("--map-turn");
+    const turn = () => map.style.transform;
     const mouse = { bubbles: true, cancelable: true, clientY: 300 };
 
     map.dispatchEvent(new MouseEvent("mousedown", { ...mouse, clientX: 600, ctrlKey: true }));
     window.dispatchEvent(new MouseEvent("mousemove", { ...mouse, clientX: 700 }));
     window.dispatchEvent(new MouseEvent("mouseup", { ...mouse, clientX: 700 }));
-    await expect(turn()).toBe("50deg");
+    await expect(turn()).toBe("rotate(50deg)");
     await expect(map.offsetWidth).toBeGreaterThan(canvasElement.offsetWidth);
 
     await userEvent.click(await canvas.findByRole("button", { name: "Turn north up" }));
-    await waitFor(() => expect(turn()).toBe("0deg"));
+    await waitFor(() => expect(turn()).toBe(""));
     await expect(canvas.queryByRole("button", { name: "Turn north up" })).toBeNull();
     await expect(map.offsetWidth).toBe(canvasElement.querySelector("main")?.clientWidth);
   },
@@ -185,6 +185,6 @@ export const TurnedWithTwoFingers: Story = {
     await expect(canvas.queryByRole("button", { name: "Turn north up" })).toBeNull();
     twist(60);
     await waitFor(() => expect(canvas.getByRole("button", { name: "Turn north up" })).toBeVisible());
-    await expect(Number.parseFloat(map.style.getPropertyValue("--map-turn"))).toBeCloseTo(45);
+    await expect(Number.parseFloat(map.style.transform.replace("rotate(", ""))).toBeCloseTo(45);
   },
 };
