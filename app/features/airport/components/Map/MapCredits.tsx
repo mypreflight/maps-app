@@ -9,7 +9,8 @@ export function MapCredits() {
       <div
         className={`${CARD} order-2 whitespace-nowrap px-1.5 md:order-1 md:bg-transparent md:pr-0 md:dark:bg-transparent`}
       >
-        Made by{" "}
+        <span className="hidden md:inline">Made by</span>
+        <span className="md:hidden">By</span>{" "}
         <a href={AUTHOR.url} target="_blank" rel="author noopener" className="font-medium hover:underline">
           {AUTHOR.name}
         </a>
