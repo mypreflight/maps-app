@@ -17,7 +17,7 @@ type Props = {
 };
 
 const PHONE_BAR =
-  "max-md:pointer-events-none max-md:absolute max-md:inset-x-0 max-md:top-0 max-md:z-30 max-md:h-[calc(var(--safe-top)+3.75rem)] max-md:px-3 max-md:pt-[calc(var(--safe-top)+0.5rem)]";
+  "max-md:pointer-events-none max-md:absolute max-md:inset-x-0 max-md:top-0 max-md:z-30 max-md:h-[calc(var(--safe-top)+3.75rem)] max-md:px-3.5 max-md:pt-[calc(var(--safe-top)+0.5rem)]";
 const PHONE_FIELD =
   "[&_input]:max-md:text-ellipsis [&_input]:max-md:h-11 [&_input]:max-md:rounded-lg [&_input]:max-md:border-gray-200 [&_input]:max-md:bg-white [&_input]:max-md:text-base [&_input]:max-md:dark:border-gray-700 [&_input]:max-md:dark:bg-gray-900";
 const PHONE_OPEN_FIELD = "[&_input]:max-md:bg-gray-100 [&_input]:max-md:dark:bg-gray-800";
@@ -53,19 +53,19 @@ export function PanelHeader({ query, onQueryChange, onQuerySubmit, isSearchOpen,
     >
       <div
         className={twMerge(
-          "flex shrink-0 items-center max-md:mr-3 max-md:h-11 max-md:max-w-48 max-md:transition-[max-width,margin,opacity] max-md:duration-300 max-md:ease-out motion-reduce:transition-none",
+          "flex shrink-0 items-center max-md:mr-3.5 max-md:h-11 max-md:max-w-48 max-md:transition-[max-width,margin,opacity] max-md:duration-300 max-md:ease-out motion-reduce:transition-none",
           isSearchOpen && "max-md:invisible max-md:mr-0 max-md:max-w-0 max-md:overflow-hidden max-md:opacity-0",
         )}
       >
         <Link
           to="/"
           aria-label="MyPreflight Maps, every airport"
-          className="pointer-events-auto flex rounded whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-500 max-md:min-h-11 max-md:items-center"
+          className="pointer-events-auto rounded whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-500 max-md:flex max-md:min-h-11 max-md:items-center"
         >
           <MapsLogo className="map-wordmark text-base leading-none md:text-xl md:leading-none" />
         </Link>
       </div>
-      <search className="pointer-events-auto flex min-w-0 flex-1 items-center md:block md:flex-none">
+      <search className="pointer-events-auto flex min-w-0 flex-1 items-center max-md:h-11 md:block md:flex-none">
         <form onSubmit={submit} className="relative min-w-0 flex-1">
           <label htmlFor="airport-search" className="sr-only">
             Search airports

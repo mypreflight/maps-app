@@ -3,7 +3,7 @@ import { APP_URL } from "~/consts";
 import { ThemeButton } from "~/features/airport/components/Map/ThemeButton";
 
 const ACTION =
-  "flex h-9 items-center justify-center rounded-lg border border-gray-200 bg-white text-sm font-semibold text-gray-700 hover:bg-gray-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-500 pointer-coarse:h-11 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-200 dark:hover:bg-gray-800";
+  "flex h-9 items-center justify-center rounded-lg border border-gray-200 bg-white text-sm font-bold text-gray-700 hover:bg-gray-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-500 pointer-coarse:h-11 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-200 dark:hover:bg-gray-800";
 
 /** The buttons over a wide map. On a phone they sit on the sheet. */
 export function MapActions() {

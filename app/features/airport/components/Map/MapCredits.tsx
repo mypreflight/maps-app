@@ -7,7 +7,7 @@ const SOURCES =
 function AuthorAndPrivacy() {
   return (
     <>
-      <a href={AUTHOR.url} target="_blank" rel="author noopener" className="font-medium hover:underline">
+      <a href={AUTHOR.url} target="_blank" rel="author noopener" className="hover:underline">
         {AUTHOR.name}
       </a>
       {" · "}

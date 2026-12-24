@@ -30,7 +30,7 @@ export function LayerSwitches({ counts, layers, onChange }: Props) {
             onChange={() => toggle(layer)}
           />
           <span className="flex-1 text-gray-900 dark:text-white">{LAYER_NAMES[layer]}</span>
-          <span className="font-mono text-gray-500 dark:text-gray-400">{counts[layer]}</span>
+          <span className="font-mono font-medium text-gray-500 dark:text-gray-400">{counts[layer]}</span>
         </label>
       ))}
     </fieldset>

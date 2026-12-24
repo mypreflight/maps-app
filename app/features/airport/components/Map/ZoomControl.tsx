@@ -45,7 +45,7 @@ export function ZoomControl({ map, panelWidth = WIDE_PADDING.topLeft[0], classNa
     <div className={twMerge("absolute right-4 bottom-9 z-10 hidden flex-col items-center gap-2 md:flex", className)}>
       <CompassButton
         map={map}
-        className="flex size-9 items-center justify-center rounded-full border border-gray-200 bg-white hover:bg-gray-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-500 pointer-coarse:size-11 dark:border-gray-700 dark:bg-gray-900 dark:hover:bg-gray-800"
+        className="flex size-9 items-center justify-center rounded-lg border border-gray-200 bg-white hover:bg-gray-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-500 pointer-coarse:size-11 dark:border-gray-700 dark:bg-gray-900 dark:hover:bg-gray-800"
       />
       <div className="flex flex-col divide-y divide-gray-200 overflow-hidden rounded-lg border border-gray-200 bg-white dark:divide-gray-700 dark:border-gray-700 dark:bg-gray-900">
         <ZoomStep label="Zoom in" onClick={() => zoomBy(1)}>

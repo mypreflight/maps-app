@@ -43,14 +43,14 @@ export function AirportPanel({
       )}
     >
       {header}
-      <div className="absolute inset-x-0 bottom-0 z-20 flex flex-col rounded-t-2xl border-t border-gray-200 bg-white pb-(--safe-bottom) shadow-[0_-2px_12px_rgb(0_0_0/0.12)] md:contents dark:border-gray-700 dark:bg-gray-900">
+      <div className="absolute inset-x-0 bottom-0 z-20 flex flex-col rounded-t-xl border-t border-gray-200 bg-white pb-(--safe-bottom) md:contents dark:border-gray-700 dark:bg-gray-900">
         <div className="pointer-events-none absolute inset-x-0 bottom-full md:hidden">{controls}</div>
         <div className="relative shrink-0 pt-4 md:pt-0">
           <button
             type="button"
             aria-expanded={isExpanded}
             aria-label={isExpanded ? "Fold the sheet" : "Unfold the sheet"}
-            className="absolute inset-0 touch-none rounded-t-2xl focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-indigo-500 md:hidden"
+            className="absolute inset-0 touch-none rounded-t-xl focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-indigo-500 md:hidden"
             {...drag}
           >
             <span className="absolute top-2 left-1/2 h-1 w-9 -translate-x-1/2 rounded-full bg-gray-300 dark:bg-gray-600" />

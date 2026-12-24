@@ -17,9 +17,7 @@ export function UpdateNotice({ onReload }: Props) {
         <div className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-indigo-50 text-indigo-600 dark:bg-indigo-950 dark:text-indigo-300">
           <HiRefresh aria-hidden className="size-5" />
         </div>
-        <p className="min-w-0 flex-1 text-sm font-semibold text-gray-900 dark:text-white">
-          A new version is available.
-        </p>
+        <p className="min-w-0 flex-1 text-sm font-bold text-gray-900 dark:text-white">A new version is available.</p>
         <div className="ms-auto flex w-full shrink-0 justify-end gap-2 sm:w-auto">
           <Button as="a" href={CHANGELOG_URL} target="_blank" rel="noopener noreferrer" color="subtle">
             What's new

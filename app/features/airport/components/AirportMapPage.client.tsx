@@ -142,7 +142,7 @@ export function AirportMapPage({ code }: Props) {
   const status =
     airports !== null && showsList && listed.length > 0 ? (
       <>
-        <b className="font-semibold text-gray-900 dark:text-white">{countAirports(listed.length)}</b>
+        <b className="font-bold text-gray-900 dark:text-white">{countAirports(listed.length)}</b>
         {isSearching ? " found, " : " in view, "}
         {flagshipCount} flagship
       </>

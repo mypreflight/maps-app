@@ -14,7 +14,7 @@ export function ListSummary({ status }: Props) {
       </p>
       <a
         href={APP_URL}
-        className="flex h-11 shrink-0 items-center rounded-full bg-gray-100 px-4 text-sm font-semibold text-gray-900 transition-transform active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-500 motion-reduce:transition-none dark:bg-gray-800 dark:text-white"
+        className="flex h-11 shrink-0 items-center rounded-lg bg-gray-100 px-3.5 text-sm font-bold text-gray-900 transition-transform active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-500 motion-reduce:transition-none dark:bg-gray-800 dark:text-white"
       >
         Open MyPreflight
       </a>
