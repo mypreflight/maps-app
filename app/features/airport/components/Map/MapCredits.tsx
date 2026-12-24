@@ -1,3 +1,4 @@
+import { AUTHOR } from "~/consts";
 import { MapAttribution } from "~/shared/ui/Map/MapAttribution";
 
 const CARD = "rounded bg-white/80 dark:bg-gray-900/80";
@@ -9,8 +10,8 @@ export function MapCredits() {
         className={`${CARD} order-2 whitespace-nowrap px-1.5 md:order-1 md:bg-transparent md:pr-0 md:dark:bg-transparent`}
       >
         Made by{" "}
-        <a href="https://barcz.me" target="_blank" rel="author noopener" className="font-medium hover:underline">
-          Oskar Barcz
+        <a href={AUTHOR.url} target="_blank" rel="author noopener" className="font-medium hover:underline">
+          {AUTHOR.name}
         </a>
         <span className="hidden md:inline"> ·</span>
       </div>

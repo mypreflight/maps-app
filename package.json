@@ -8,7 +8,7 @@
   "description": "MyPreflight Maps: airport ground maps for flight simulation, drawn on MyPreflight Map.",
   "type": "module",
   "scripts": {
-    "build": "react-router build",
+    "build": "react-router build && node bin/finish_pages.mjs",
     "dev": "react-router dev",
     "typecheck": "react-router typegen && tsc --build --noEmit",
     "lint": "biome check",

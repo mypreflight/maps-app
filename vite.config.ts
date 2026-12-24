@@ -16,9 +16,10 @@ export default defineConfig({
       manifest: false,
       outDir: "build/client",
       workbox: {
-        globPatterns: ["**/*.css", "404.html", "ghspa.js", "sw-recovery.js", "map-styles/*.json"],
-        additionalManifestEntries: [{ url: "index.html", revision: packageJson.version }],
-        navigateFallback: "index.html",
+        globPatterns: ["**/*.css", "sw-recovery.js", "map-styles/*.json"],
+        additionalManifestEntries: [{ url: "__spa-fallback.html", revision: packageJson.version }],
+        navigateFallback: "__spa-fallback.html",
+        navigateFallbackDenylist: [/\.\w+$/],
         maximumFileSizeToCacheInBytes: 4 * 1024 * 1024,
         runtimeCaching: [
           {

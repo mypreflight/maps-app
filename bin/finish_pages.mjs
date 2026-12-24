@@ -1,0 +1,41 @@
+#!/usr/bin/env node
+import { copyFile, readdir, readFile, rename, rm, writeFile } from "node:fs/promises";
+import { join } from "node:path";
+
+const site = "https://maps.mypreflight.io";
+const directory = "build/client";
+const canonicalLink = /<link rel="canonical" href="([^"]+)"/;
+
+const entries = await readdir(directory, { withFileTypes: true });
+const codes = entries.filter((entry) => entry.isDirectory() && /^[A-Z0-9]{3,4}$/.test(entry.name)).map(({ name }) => name);
+
+/** GitHub Pages answers /EPWA from EPWA.html, and redirects it to /EPWA/ when the page is a folder. */
+async function flatten(code) {
+  await rename(join(directory, code, "index.html"), join(directory, `${code}.html`));
+  await rm(join(directory, code), { recursive: true });
+}
+
+async function canonicalOf(page) {
+  const address = (await readFile(join(directory, page), "utf8")).match(canonicalLink)?.[1];
+  if (address === undefined) throw new Error(`${page} names no canonical address`);
+  return address;
+}
+
+await Promise.all(codes.map(flatten));
+await Promise.all(entries.filter(({ name }) => name.endsWith(".data")).map(({ name }) => rm(join(directory, name))));
+
+const addresses = new Set(await Promise.all(["index.html", ...codes.map((code) => `${code}.html`)].map(canonicalOf)));
+const airports = [...addresses].filter((address) => address !== `${site}/`).toSorted();
+if (airports.length * 2 !== codes.length) {
+  throw new Error(`${codes.length} airport pages name ${airports.length} airports; each needs an ICAO and an IATA page`);
+}
+
+const urls = [`${site}/`, ...airports].map((address) => `  <url><loc>${address}</loc></url>`);
+await writeFile(
+  join(directory, "sitemap.xml"),
+  `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.join("\n")}\n</urlset>\n`,
+);
+
+/** Any other address, such as /epwa or an airport added since, opens the site from this page. */
+await copyFile(join(directory, "__spa-fallback.html"), join(directory, "404.html"));
+console.log(`Pages for ${airports.length} airports, by ICAO and IATA code, and a sitemap of ${urls.length} addresses.`);
