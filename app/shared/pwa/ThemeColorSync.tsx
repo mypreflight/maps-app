@@ -2,8 +2,8 @@ import { useThemeMode } from "flowbite-react";
 import { useEffect } from "react";
 
 const themeColors = {
-  light: "#f3f4f6",
-  dark: "#030712",
+  light: "#ffffff",
+  dark: "#111827",
 };
 
 export function ThemeColorSync() {
