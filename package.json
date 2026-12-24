@@ -16,6 +16,7 @@
     "storybook": "storybook dev -p 6006",
     "build-storybook": "storybook build",
     "test:storybook": "vitest run --project=storybook",
+    "generate:social-cards": "node bin/generate_social_cards.mjs",
     "generate:pwa-assets": "node bin/generate_pwa_assets.mjs",
     "generate:basemap-styles": "node bin/generate_basemap_styles.mjs"
   },

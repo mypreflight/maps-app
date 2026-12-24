@@ -33,6 +33,10 @@ jobs:
         run: npm run build
         env:
           VITE_CARTO_API_KEY: ${{ vars.VITE_CARTO_API_KEY }}
+      - name: "Install Playwright Chromium"
+        run: npx playwright install --with-deps chromium
+      - name: "Draw the preview pictures of new and changed airports"
+        run: npm run generate:social-cards
       - name: "Keep the chunks of builds deployed in the last 30 days"
         run: |
           live_origin="$(gh api "repos/$GITHUB_REPOSITORY/pages" --jq .html_url)"
