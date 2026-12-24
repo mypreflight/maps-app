@@ -1,7 +1,7 @@
 import { Button, ThemeModeScript, ThemeProvider } from "flowbite-react";
 import type { ReactNode } from "react";
 import { isRouteErrorResponse, Link, Links, Meta, Outlet, Scripts } from "react-router";
-import { SITE_DESCRIPTION, SITE_TITLE } from "~/consts";
+import { HOME_SCREEN_NAME, SITE_DESCRIPTION, SITE_TITLE } from "~/consts";
 import Splash from "~/routes/common/Splash";
 import { useIsRunning } from "~/shared/hooks/useIsRunning";
 import { appleSplashScreenLinks } from "~/shared/pwa/appleSplashScreens";
@@ -33,7 +33,7 @@ export const links: Route.LinksFunction = () => [
   },
   { rel: "icon", type: "image/svg+xml", href: "/favicon.svg" },
   { rel: "shortcut icon", type: "shortcut icon", href: "/favicon.ico" },
-  { rel: "apple-touch-icon", href: "/icons/apple-touch-icon.png", sizes: "180x180" },
+  { rel: "apple-touch-icon", href: "/icons/maps-apple-touch-icon.png", sizes: "180x180" },
   { rel: "manifest", href: "/site.webmanifest" },
   ...appleSplashScreenLinks,
 ];
@@ -62,7 +62,7 @@ export function Layout({ children }: LayoutProps) {
         <meta name="mobile-web-app-capable" content="yes" />
         <meta name="apple-mobile-web-app-capable" content="yes" />
         <meta name="apple-mobile-web-app-status-bar-style" content="default" />
-        <meta name="apple-mobile-web-app-title" content={SITE_TITLE} />
+        <meta name="apple-mobile-web-app-title" content={HOME_SCREEN_NAME} />
         <Meta />
         <Links />
       </head>

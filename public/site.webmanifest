@@ -2,6 +2,8 @@
   "id": "/",
   "name": "MyPreflight Maps",
   "short_name": "Maps",
+  "description": "Free airport maps for flight simulation: runways, taxiways, terminals, stands and gates.",
+  "categories": ["navigation", "travel"],
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
@@ -9,22 +11,38 @@
   "background_color": "#f9fafb",
   "icons": [
     {
-      "src": "/icons/icon-192.png",
+      "src": "/icons/maps-192.png",
       "sizes": "192x192",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "/icons/icon-512.png",
+      "src": "/icons/maps-512.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "/icons/icon-maskable-512.png",
+      "src": "/icons/maps-maskable-512.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"
+    }
+  ],
+  "screenshots": [
+    {
+      "src": "/screenshots/frankfurt-wide.jpg",
+      "sizes": "1440x900",
+      "type": "image/jpeg",
+      "form_factor": "wide",
+      "label": "Frankfurt on MyPreflight Maps"
+    },
+    {
+      "src": "/screenshots/warsaw-phone.jpg",
+      "sizes": "780x1688",
+      "type": "image/jpeg",
+      "form_factor": "narrow",
+      "label": "Warsaw Chopin on a phone"
     }
   ]
 }
