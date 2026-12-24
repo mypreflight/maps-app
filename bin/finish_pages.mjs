@@ -26,9 +26,8 @@ await Promise.all(entries.filter(({ name }) => name.endsWith(".data")).map(({ na
 
 const addresses = new Set(await Promise.all(["index.html", ...codes.map((code) => `${code}.html`)].map(canonicalOf)));
 const airports = [...addresses].filter((address) => address !== `${site}/`).toSorted();
-if (airports.length * 2 !== codes.length) {
-  throw new Error(`${codes.length} airport pages name ${airports.length} airports; each needs an ICAO and an IATA page`);
-}
+const missing = airports.filter((address) => !codes.includes(address.slice(site.length + 1)));
+if (missing.length > 0) throw new Error(`No page answers at ${missing.join(", ")}`);
 
 const urls = [`${site}/`, ...airports].map((address) => `  <url><loc>${address}</loc></url>`);
 await writeFile(
@@ -38,4 +37,4 @@ await writeFile(
 
 /** Any other address, such as /epwa or an airport added since, opens the site from this page. */
 await copyFile(join(directory, "__spa-fallback.html"), join(directory, "404.html"));
-console.log(`Pages for ${airports.length} airports, by ICAO and IATA code, and a sitemap of ${urls.length} addresses.`);
+console.log(`${codes.length} pages for ${airports.length} airports, and a sitemap of ${urls.length} addresses.`);

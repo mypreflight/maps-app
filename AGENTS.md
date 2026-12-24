@@ -19,7 +19,7 @@ MyPreflight Maps, at https://maps.mypreflight.io: one full-screen map of airport
 - **Stack:** the web app's ([mypreflight/app](https://github.com/mypreflight/app)): React Router v8 with SSR off, React 19, Vite 8, TypeScript 7, Tailwind CSS v4, Flowbite React, Leaflet over a MapLibre basemap, Biome, Storybook. Follow that repo's `AGENTS.md` for code style, feature slices and design tokens.
 - **Commands:** `npm run dev` (port 5180), `lint`, `lint:fix`, `typecheck`, `build`, `storybook`, `test:storybook`. CI runs lint, typecheck, both builds and the story tests. There are no unit tests: a new component or rule ships with a story that checks it.
 - **Versions:** title every PR as a Conventional Commit and never edit `version` in `package.json`. The `version` check sets it.
-- **Deploy:** merging to `main` tags the version and deploys to GitHub Pages. `release.yaml` also builds and deploys every night without a new version, so airports added since the last release get their pages.
+- **Deploy:** merging to `main` tags the version and deploys to GitHub Pages. `release.yaml` also builds and deploys every night without a new version, so airports added since the last release get their pages. GitHub stops the nightly run after 60 days without a commit; it is switched on again under Actions.
 
 ## The renderer is a copy
 

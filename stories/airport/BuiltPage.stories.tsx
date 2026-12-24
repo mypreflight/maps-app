@@ -35,6 +35,7 @@ export const Airport: Story = {
 export const EveryAirport: Story = {
   args: { data: { airports, facts: null } },
   play: async ({ canvasElement }) => {
+    await expect(within(canvasElement).getByRole("heading", { level: 1 })).toBeInTheDocument();
     const links = [...canvasElement.querySelectorAll("li a")].map((link) => link.getAttribute("href"));
     await expect(links.toSorted()).toEqual(["/EDDL", "/EPGD", "/EPWA", "/LPMA"]);
   },

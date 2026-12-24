@@ -2,7 +2,7 @@ import L from "leaflet";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { MapContainer } from "react-leaflet";
 import { useNavigate } from "react-router";
-import { SITE_HEADLINE } from "~/consts";
+import { SITE_HEADING, SITE_HEADLINE } from "~/consts";
 import { AirportLayer } from "~/features/airport/components/Map/AirportLayer";
 import { AirportMarkers } from "~/features/airport/components/Map/AirportMarkers";
 import { MapActions } from "~/features/airport/components/Map/MapActions";
@@ -167,6 +167,7 @@ export function AirportMapPage({ code }: Props) {
       </MapContainer>
       <MapActions />
       <MapCredits />
+      {showsList && <h1 className="sr-only">{SITE_HEADING}</h1>}
       <AirportPanel fillsHeight={showsList}>
         {open === null ? header : <div className="hidden md:block">{header}</div>}
         {showsList ? (
