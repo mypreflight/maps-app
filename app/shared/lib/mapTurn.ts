@@ -24,6 +24,9 @@ type GlLayer = L.Layer & {
   _map: L.Map | null;
   _glMap: GlMap & { _actualCanvas: HTMLCanvasElement };
   _animateZoom: (event: L.ZoomAnimEvent) => void;
+  _resize: () => void;
+  _resizeContainer: () => void;
+  _zoomEnd: () => void;
   getSize: () => L.Point;
   getMaplibreMap: () => GlMap;
 };
@@ -199,11 +202,30 @@ function animateGlZoom(this: GlLayer, event: L.ZoomAnimEvent) {
   L.DomUtil.setTransform(this._glMap._actualCanvas, offset, scale);
 }
 
+/**
+ * The basemap's own answer to a new size, a frame later. Turning changes the size, and the plugin doesn't ask whether
+ * the map is still there by then.
+ */
+function resizeGl(this: GlLayer) {
+  window.requestAnimationFrame(() => {
+    const map = this._map;
+    if (map === null) return;
+    const corner = map.latLngToContainerPoint(map.getBounds().getNorthWest());
+    const { lat, lng } = map.getCenter();
+    this._resizeContainer();
+    L.DomUtil.setTransform(this._glMap._actualCanvas, corner, 1);
+    this._glMap.once("moveend", () => this._zoomEnd());
+    this._glMap.jumpTo({ center: [lng, lat], zoom: map.getZoom() - 1 });
+  });
+}
+
 function adoptLayer(map: L.Map, layer: L.Layer) {
   if (!("getMaplibreMap" in layer)) return;
   const gl = layer as GlLayer;
   map.off("zoomanim", gl._animateZoom as L.LeafletEventHandlerFn, gl);
   map.on("zoomanim", animateGlZoom as L.LeafletEventHandlerFn, gl);
+  map.off("resize", gl._resize, gl);
+  map.on("resize", resizeGl, gl);
   gl.getMaplibreMap().jumpTo({ bearing: -mapTurn(map) });
 }
 
