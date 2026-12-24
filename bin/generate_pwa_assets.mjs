@@ -275,10 +275,10 @@ function splashJobs({ devices, runways, fontFaces }) {
 
 function iconJobs(artDataUri) {
   const icons = [
-    { fileName: "maps-192.png", size: 192 },
-    { fileName: "maps-512.png", size: 512 },
-    { fileName: "maps-maskable-512.png", size: 512, scale: maskableScale },
-    { fileName: "maps-apple-touch-icon.png", size: 180 },
+    { fileName: "maps-pin-192.png", size: 192 },
+    { fileName: "maps-pin-512.png", size: 512 },
+    { fileName: "maps-pin-maskable-512.png", size: 512, scale: maskableScale },
+    { fileName: "maps-pin-apple-touch-icon.png", size: 180 },
   ];
 
   return icons.map(({ fileName, size, scale }) => ({
