@@ -12,14 +12,12 @@ const execFileAsync = promisify(execFile);
 const projectRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const splashDirectory = join(projectRoot, "public", "splash");
 const iconDirectory = join(projectRoot, "public", "icons");
+const publicDirectory = join(projectRoot, "public");
 
-const lightBackground = "#f9fafb";
-const darkBackground = "oklch(13% 0.028 261.692)";
 const brandIndigo = "#6875f5";
 
-const iconBackground = lightBackground;
-const iconMarkCoverage = 0.712;
-const maskableMarkCoverage = 0.61;
+const maskableScale = 0.92;
+const icoSizes = [16, 32, 48];
 
 const fontStylesheetUrl = "https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;700&display=block";
 const woff2UserAgent =
@@ -120,44 +118,63 @@ async function fetchLatinFontFaces() {
   return declarations.join("");
 }
 
-async function readMarkDataUri(fileName) {
-  const markup = await readFile(join(projectRoot, "app", "assets", fileName), "utf8");
+async function readSvgDataUri(...path) {
+  const markup = await readFile(join(projectRoot, ...path), "utf8");
   return `data:image/svg+xml;base64,${Buffer.from(markup).toString("base64")}`;
 }
 
-function splashDocument({ background, markDataUri, wordmarkColor, fontFaces }) {
+function splashDocument({ runwayDataUri, wordmarkColor, nameColor, fontFaces }) {
   return `<!doctype html>
 <html lang="en">
 <head><meta charset="utf-8"><style>
 ${fontFaces}
 *{margin:0;padding:0;box-sizing:border-box}
 html,body{width:100%;height:100%}
-body{display:flex;align-items:center;justify-content:center;background:${background};
-font-family:"Noto Sans",sans-serif;-webkit-font-smoothing:antialiased}
-.mark{display:block;margin:0 auto 1rem;width:3.5rem;height:3.5rem}
-.wordmark{font-weight:400;font-size:1.5rem;line-height:2rem;color:${wordmarkColor};text-align:center}
-.wordmark span{font-weight:700}
-@media (min-width:768px){
-.mark{margin-bottom:2rem;width:6rem;height:6rem}
-.wordmark{font-size:2.25rem;line-height:2.5rem}
-}
+body{position:relative;overflow:hidden;font-family:"Noto Sans",sans-serif;-webkit-font-smoothing:antialiased}
+img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.wordmark{position:absolute;bottom:10vh;left:2rem;font-weight:400;font-size:1.75rem;line-height:2.25rem;color:${wordmarkColor}}
+.wordmark b{font-weight:700}
+.wordmark span{color:${nameColor}}
+@media (min-width:768px){.wordmark{left:3rem;font-size:2.25rem;line-height:2.5rem}}
 </style></head>
-<body><div><img class="mark" src="${markDataUri}" alt="">
-<p class="wordmark">my<span>preflight</span></p></div></body>
+<body><img src="${runwayDataUri}" alt="">
+<p class="wordmark">my<b>preflight</b> <span>Maps</span></p></body>
 </html>`;
 }
 
-function iconDocument({ markDataUri, coverage }) {
+function iconDocument({ artDataUri, background = "transparent", scale = 1 }) {
   return `<!doctype html>
 <html lang="en">
 <head><meta charset="utf-8"><style>
 *{margin:0;padding:0;box-sizing:border-box}
 html,body{width:100%;height:100%}
-body{display:flex;align-items:center;justify-content:center;background:${iconBackground}}
-img{display:block;width:${coverage * 100}%;height:${coverage * 100}%}
+body{display:flex;align-items:center;justify-content:center;background:${background}}
+img{display:block;width:${scale * 100}%;height:${scale * 100}%}
 </style></head>
-<body><img src="${markDataUri}" alt=""></body>
+<body><img src="${artDataUri}" alt=""></body>
 </html>`;
+}
+
+/** An .ico holding PNGs: a 6-byte header, a 16-byte entry per picture, then the pictures. */
+async function writeFaviconIco(directory) {
+  const pictures = await Promise.all(icoSizes.map((size) => readFile(join(directory, `favicon-${size}.png`))));
+  const header = Buffer.alloc(6 + 16 * pictures.length);
+  header.writeUInt16LE(1, 2);
+  header.writeUInt16LE(pictures.length, 4);
+
+  let offset = header.length;
+  for (const [index, picture] of pictures.entries()) {
+    const entry = 6 + 16 * index;
+    header.writeUInt8(icoSizes[index], entry);
+    header.writeUInt8(icoSizes[index], entry + 1);
+    header.writeUInt16LE(1, entry + 4);
+    header.writeUInt16LE(32, entry + 6);
+    header.writeUInt32LE(picture.length, entry + 8);
+    header.writeUInt32LE(offset, entry + 12);
+    offset += picture.length;
+  }
+
+  await writeFile(join(publicDirectory, "favicon.ico"), Buffer.concat([header, ...pictures]));
 }
 
 function readPngSize(buffer) {
@@ -172,6 +189,7 @@ async function renderPng({ browser, profileDirectory, document, outputPath, widt
     "--headless",
     "--disable-gpu",
     "--hide-scrollbars",
+    "--default-background-color=00000000",
     "--no-first-run",
     "--no-default-browser-check",
     `--user-data-dir=${profileDirectory}`,
@@ -209,14 +227,24 @@ async function runInPool(jobs, browser) {
   await Promise.all(workers);
 }
 
-function splashJobs({ devices, marks, fontFaces }) {
+function splashJobs({ devices, runways, fontFaces }) {
   const themes = [
-    { colorScheme: "light", background: lightBackground, mark: marks.indigo, wordmarkColor: brandIndigo },
-    { colorScheme: "dark", background: darkBackground, mark: marks.white, wordmarkColor: "#ffffff" },
+    {
+      colorScheme: "light",
+      runwayDataUri: runways.light,
+      wordmarkColor: "#374151",
+      nameColor: "#6b7280",
+    },
+    {
+      colorScheme: "dark",
+      runwayDataUri: runways.dark,
+      wordmarkColor: "#ffffff",
+      nameColor: "#9ca3af",
+    },
   ];
 
   return devices.flatMap((device) =>
-    themes.flatMap(({ colorScheme, background, mark, wordmarkColor }) =>
+    themes.flatMap(({ colorScheme, runwayDataUri, wordmarkColor, nameColor }) =>
       ["portrait", "landscape"].map((orientation) => {
         const portrait = orientation === "portrait";
         const width = portrait ? device.width : device.height;
@@ -229,7 +257,12 @@ function splashJobs({ devices, marks, fontFaces }) {
 
         return {
           label: `${fileName.padEnd(22)} ${device.device}`,
-          document: splashDocument({ background, markDataUri: mark, wordmarkColor, fontFaces }),
+          document: splashDocument({
+            runwayDataUri,
+            wordmarkColor,
+            nameColor,
+            fontFaces,
+          }),
           outputPath: join(splashDirectory, fileName),
           width,
           height,
@@ -240,18 +273,34 @@ function splashJobs({ devices, marks, fontFaces }) {
   );
 }
 
-function iconJobs({ marks }) {
+function iconJobs(artDataUri) {
   const icons = [
-    { fileName: "icon-192.png", size: 192, coverage: iconMarkCoverage },
-    { fileName: "icon-512.png", size: 512, coverage: iconMarkCoverage },
-    { fileName: "icon-maskable-512.png", size: 512, coverage: maskableMarkCoverage },
-    { fileName: "apple-touch-icon.png", size: 180, coverage: iconMarkCoverage },
+    { fileName: "maps-192.png", size: 192 },
+    { fileName: "maps-512.png", size: 512 },
+    { fileName: "maps-maskable-512.png", size: 512, scale: maskableScale },
+    { fileName: "maps-apple-touch-icon.png", size: 180 },
   ];
 
-  return icons.map(({ fileName, size, coverage }) => ({
+  return icons.map(({ fileName, size, scale }) => ({
     label: fileName,
-    document: iconDocument({ markDataUri: marks.indigo, coverage }),
+    document: iconDocument({ artDataUri, background: brandIndigo, scale }),
     outputPath: join(iconDirectory, fileName),
+    width: size,
+    height: size,
+    ratio: 1,
+  }));
+}
+
+function faviconJobs({ artDataUri, icoDirectory }) {
+  const favicons = [
+    { outputPath: join(publicDirectory, "favicon-96x96.png"), size: 96 },
+    ...icoSizes.map((size) => ({ outputPath: join(icoDirectory, `favicon-${size}.png`), size })),
+  ];
+
+  return favicons.map(({ outputPath, size }) => ({
+    label: `favicon, ${size} px`,
+    document: iconDocument({ artDataUri }),
+    outputPath,
     width: size,
     height: size,
     ratio: 1,
@@ -260,10 +309,6 @@ function iconJobs({ marks }) {
 
 const browser = await resolveHeadlessShell();
 const devices = JSON.parse(await readFile(join(projectRoot, "app", "shared", "pwa", "appleSplashDevices.json"), "utf8"));
-const marks = {
-  indigo: await readMarkDataUri("logo.svg"),
-  white: await readMarkDataUri("logo.white.svg"),
-};
 const fontFaces = await fetchLatinFontFaces();
 
 await rm(splashDirectory, { recursive: true, force: true });
@@ -271,9 +316,18 @@ await mkdir(splashDirectory, { recursive: true });
 await mkdir(iconDirectory, { recursive: true });
 
 process.stdout.write(`Rendering with ${browser}\n\nIcons\n`);
-await runInPool(iconJobs({ marks }), browser);
+await runInPool(iconJobs(await readSvgDataUri("bin", "assets", "icon.svg")), browser);
+
+const icoDirectory = await mkdtemp(join(tmpdir(), "mypreflight-favicon-"));
+await runInPool(faviconJobs({ artDataUri: await readSvgDataUri("public", "favicon.svg"), icoDirectory }), browser);
+await writeFaviconIco(icoDirectory);
+await rm(icoDirectory, { recursive: true, force: true });
 
 process.stdout.write(`\niOS splash screens (${devices.length} devices)\n`);
-await runInPool(splashJobs({ devices, marks, fontFaces }), browser);
+const runways = {
+  light: await readSvgDataUri("app", "assets", "splash-light.svg"),
+  dark: await readSvgDataUri("app", "assets", "splash-dark.svg"),
+};
+await runInPool(splashJobs({ devices, runways, fontFaces }), browser);
 
 process.stdout.write("\nDone.\n");
