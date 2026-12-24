@@ -11,7 +11,7 @@ import { DEFAULT_LAYERS } from "~/features/airport/model/mapLayer.model";
 import { ChartMovement } from "~/features/airport-map/components/ChartMovement";
 import { EmbedCamera } from "~/features/embed/components/EmbedCamera";
 import { EmbedCredits } from "~/features/embed/components/EmbedCredits";
-import { useEmbedTheme } from "~/features/embed/hooks/useEmbedTheme";
+import { EmbedTheme } from "~/features/embed/components/EmbedTheme";
 import type { EmbedMessage, EmbedRequest } from "~/features/embed/model/embed.model";
 import { MapTileLayer } from "~/features/flight/components/Map/Element/MapTileLayer";
 import { MapWorldConstraint } from "~/features/flight/components/Map/Element/MapWorldConstraint";
@@ -39,8 +39,6 @@ export function EmbedPage({ request: { code, view, theme } }: Props) {
   const hasFailed = haveAirportsFailed || hasDrawingFailed;
   const status: EmbedMessage | null = drawing ? "ready" : hasFailed || isUnknown ? "failed" : null;
 
-  useEmbedTheme(theme);
-
   useEffect(() => {
     if (status !== null) tellPageAround(status);
   }, [status]);
@@ -64,6 +62,7 @@ export function EmbedPage({ request: { code, view, theme } }: Props) {
         className="z-0 h-full w-full"
       >
         <MapTileLayer />
+        <EmbedTheme initial={theme} />
         <MapWorldConstraint />
         <ChartMovement />
         {view === null && bounds && <EmbedCamera bounds={bounds} />}
