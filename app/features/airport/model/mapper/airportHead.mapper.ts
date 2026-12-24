@@ -10,6 +10,7 @@ type Card = {
 };
 
 const CARD_SIZE = { width: "1200", height: "630" };
+const ICAO_ADDRESS = /^[A-Z]{4}$/;
 const listing = new Intl.ListFormat("en-GB", { type: "conjunction" });
 
 export function airportTitle({ name, icaoCode, iataCode }: AirportMarker): string {
@@ -86,9 +87,16 @@ export function siteHead(): MetaDescriptor[] {
   ];
 }
 
-/** An airport opened while the site runs. The page names it once it knows it, and claims no address of its own. */
-export function unnamedHead(): MetaDescriptor[] {
-  return [{ title: SITE_TITLE }, { name: "description", content: SITE_DESCRIPTION }];
+/**
+ * An airport opened while the site runs, which the page names once it knows it. It keeps the canonical address,
+ * because search engines run the site too, and `/WAW` and `/epwa` end up here on their way to `/EPWA`.
+ */
+export function unnamedHead(code: string): MetaDescriptor[] {
+  return [
+    { title: SITE_TITLE },
+    { name: "description", content: SITE_DESCRIPTION },
+    ...(ICAO_ADDRESS.test(code) ? [{ tagName: "link", rel: "canonical", href: `${SITE_URL}/${code}` }] : []),
+  ];
 }
 
 export function airportHead(facts: AirportFacts): MetaDescriptor[] {

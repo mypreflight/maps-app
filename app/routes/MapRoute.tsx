@@ -19,7 +19,7 @@ export async function clientLoader(): Promise<AirportPageData | null> {
 export const meta: Route.MetaFunction = ({ loaderData, params }) => {
   const facts = loaderData?.facts ?? null;
   if (facts !== null) return airportHead(facts);
-  return params.icaoCode === undefined ? siteHead() : unnamedHead();
+  return params.icaoCode === undefined ? siteHead() : unnamedHead(params.icaoCode);
 };
 
 export default function MapRoute({ loaderData }: Route.ComponentProps) {
