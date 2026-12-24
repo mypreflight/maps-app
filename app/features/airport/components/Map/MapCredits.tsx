@@ -1,34 +1,45 @@
 import { AUTHOR, PRIVACY_URL } from "~/consts";
 import { MapAttribution } from "~/shared/ui/Map/MapAttribution";
 
-const CARD = "rounded bg-white/80 dark:bg-gray-900/80";
+const SOURCES =
+  "whitespace-nowrap bg-transparent px-1 text-[length:inherit] text-inherit dark:bg-transparent dark:text-inherit";
 
+function AuthorAndPrivacy() {
+  return (
+    <>
+      <a href={AUTHOR.url} target="_blank" rel="author noopener" className="font-medium hover:underline">
+        {AUTHOR.name}
+      </a>
+      {" · "}
+      <a href={PRIVACY_URL} target="_blank" rel="noopener" className="hover:underline">
+        Privacy
+      </a>
+    </>
+  );
+}
+
+/** One line in the corner of a wide map. */
 export function MapCredits() {
   return (
-    <div className="absolute top-1.5 left-1 z-20 flex max-w-[calc(100vw-0.5rem)] flex-col items-start text-2xs text-gray-600 md:top-auto md:right-1 md:bottom-1 md:left-auto md:flex-row md:items-center md:rounded md:bg-white/80 md:text-xs dark:text-gray-400 md:dark:bg-gray-900/80">
-      <div
-        className={`${CARD} order-2 whitespace-nowrap px-1.5 md:order-1 md:bg-transparent md:pr-0 md:dark:bg-transparent`}
-      >
-        <span className="hidden md:inline">Made by</span>
-        <span className="md:hidden">By</span>{" "}
-        <a href={AUTHOR.url} target="_blank" rel="author noopener" className="font-medium hover:underline">
-          {AUTHOR.name}
-        </a>
-        {" · "}
-        <a href={PRIVACY_URL} target="_blank" rel="noopener" className="hover:underline">
-          Privacy
-        </a>
-        <span className="hidden md:inline"> ·</span>
+    <div className="absolute right-1 bottom-1 z-20 hidden items-center rounded bg-white/80 text-xs text-gray-600 md:flex dark:bg-gray-900/80 dark:text-gray-400">
+      <div className="whitespace-nowrap pl-1.5">
+        Made by <AuthorAndPrivacy /> ·
       </div>
-      <div
-        className={`${CARD} order-1 flex items-center pl-1.5 md:order-2 md:bg-transparent md:pl-1 md:dark:bg-transparent`}
-      >
-        <span className="whitespace-nowrap">
-          <span className="hidden md:inline">For flight simulation only</span>
-          <span className="md:hidden">Simulation only</span>
-          {" ·"}
-        </span>
-        <MapAttribution className="whitespace-nowrap bg-transparent px-1 text-[length:inherit] text-inherit dark:bg-transparent dark:text-inherit" />
+      <div className="flex items-center pl-1">
+        <span className="whitespace-nowrap">For flight simulation only ·</span>
+        <MapAttribution className={SOURCES} />
+      </div>
+    </div>
+  );
+}
+
+/** Two short lines, which leave a phone room for a button beside them. */
+export function PhoneMapCredits() {
+  return (
+    <div className="flex flex-col items-start rounded-md bg-white/80 px-1.5 py-0.5 text-2xs text-gray-600 dark:bg-gray-900/80 dark:text-gray-400">
+      <MapAttribution className={`${SOURCES} p-0`} />
+      <div className="whitespace-nowrap">
+        Simulation only · By <AuthorAndPrivacy />
       </div>
     </div>
   );

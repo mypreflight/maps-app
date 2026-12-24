@@ -1,3 +1,17 @@
+/* What the status bar and the home indicator cover. The map runs under both, the controls keep clear of them. */
+:root {
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+/* On a home screen there is no browser bar to come and go, and iOS leaves the status bar out of dvh. */
+@utility h-app {
+  height: 100dvh;
+  @media (display-mode: standalone) {
+    height: 100vh;
+  }
+}
+
 html,
 body {
   @apply bg-gray-100 min-h-dvh dark:bg-gray-950;
@@ -5,6 +19,8 @@ body {
 }
 
 html {
+  overscroll-behavior: none;
+  -webkit-tap-highlight-color: transparent;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }

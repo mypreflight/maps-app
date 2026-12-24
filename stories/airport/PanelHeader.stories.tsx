@@ -9,13 +9,13 @@ const meta = {
     query: "",
     onQueryChange: fn(),
     onQuerySubmit: fn(),
-    isExpanded: false,
-    onExpandedChange: fn(),
+    isSearchOpen: false,
+    onSearchOpenChange: fn(),
     status: "82 airports in view, 52 flagship",
   },
   decorators: [
     (Story) => (
-      <div className="w-[344px] bg-white dark:bg-gray-900">
+      <div className="relative h-32 bg-white md:h-auto md:w-[344px] dark:bg-gray-900">
         <Story />
       </div>
     ),
@@ -32,5 +32,16 @@ export const Searching: Story = {
   play: async ({ canvasElement, args }) => {
     await userEvent.click(within(canvasElement).getByRole("button", { name: "Clear search" }));
     await expect(args.onQueryChange).toHaveBeenCalledWith("");
+  },
+};
+
+/** On a phone Cancel ends the search and brings the map back. */
+export const OpenOnPhone: Story = {
+  globals: { viewport: { value: "iphone14" } },
+  args: { query: "waw", isSearchOpen: true },
+  play: async ({ canvasElement, args }) => {
+    await userEvent.click(within(canvasElement).getByRole("button", { name: "Cancel" }));
+    await expect(args.onQueryChange).toHaveBeenCalledWith("");
+    await expect(args.onSearchOpenChange).toHaveBeenLastCalledWith(false);
   },
 };

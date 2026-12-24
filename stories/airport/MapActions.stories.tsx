@@ -5,6 +5,7 @@ import { MapActions } from "~/features/airport/components/Map/MapActions";
 const meta = {
   title: "Map/Actions",
   component: MapActions,
+  globals: { viewport: { value: "laptop" } },
   decorators: [
     (Story) => (
       <div className="relative h-24">

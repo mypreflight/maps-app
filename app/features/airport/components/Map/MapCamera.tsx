@@ -10,6 +10,7 @@ import {
   START_BOUNDS,
   WIDE_PADDING,
 } from "~/features/airport/model/mapView.model";
+import { readSafeArea } from "~/shared/lib/safeArea";
 
 type Props = {
   airports: AirportMarker[];
@@ -34,9 +35,10 @@ const CLOSEST_ZOOM_ON_OPEN = 17;
 const ZOOM_BACK_OUT = 6;
 
 function fitOptions({ topLeft, bottomRight }: MapPadding): L.FitBoundsOptions {
+  const covered = readSafeArea();
   return {
-    paddingTopLeft: topLeft,
-    paddingBottomRight: bottomRight,
+    paddingTopLeft: [topLeft[0], topLeft[1] + covered.top],
+    paddingBottomRight: [bottomRight[0], bottomRight[1] + covered.bottom],
     maxZoom: CLOSEST_ZOOM_ON_OPEN,
     animate: false,
   };
@@ -46,7 +48,7 @@ function fitOptions({ topLeft, bottomRight }: MapPadding): L.FitBoundsOptions {
 function visibleBounds(map: L.Map, isWide: boolean): L.LatLngBounds {
   const { x, y } = map.getSize();
   const left = isWide ? WIDE_PADDING.topLeft[0] : 0;
-  const bottom = isWide ? y : y - PHONE_LIST_PADDING.bottomRight[1];
+  const bottom = isWide ? y : y - PHONE_LIST_PADDING.bottomRight[1] - readSafeArea().bottom;
   return L.latLngBounds(map.containerPointToLatLng([left, 0]), map.containerPointToLatLng([x, bottom]));
 }
 

@@ -70,6 +70,12 @@ const preview: Preview = {
     layout: "padded",
     controls: { expanded: true, sort: "requiredFirst" },
     docs: { toc: true },
+    viewport: {
+      options: {
+        iphone14: { name: "iPhone 14", styles: { width: "390px", height: "844px" }, type: "mobile" },
+        laptop: { name: "Laptop", styles: { width: "1280px", height: "800px" }, type: "desktop" },
+      },
+    },
   },
   decorators: [
     (Story, { globals }) => (

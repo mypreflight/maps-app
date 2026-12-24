@@ -71,3 +71,22 @@
     animation-duration: 1ms;
   }
 }
+
+/* The name of the site straight on the map, readable over whatever is drawn under it. */
+.map-wordmark {
+  text-shadow:
+    0 0 2px #fff,
+    0 0 4px #fff,
+    0 0 8px #fff;
+}
+.dark .map-wordmark {
+  text-shadow:
+    0 0 2px #0b0e14,
+    0 0 4px #0b0e14,
+    0 0 8px #0b0e14;
+}
+@media (width >= 48rem) {
+  .map-wordmark {
+    text-shadow: none;
+  }
+}

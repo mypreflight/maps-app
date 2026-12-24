@@ -99,3 +99,34 @@ export const TerminalBuilding: Story = {
     await waitFor(() => expect(buildings()).toHaveLength(0));
   },
 };
+
+const PHONE = { viewport: { value: "iphone14" } };
+
+/** On a phone the search takes the whole screen, and Cancel brings the map back. */
+export const PhoneSearch: Story = {
+  globals: PHONE,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.type(await canvas.findByLabelText("Search airports"), "gda");
+    await expect(await canvas.findByRole("link", { name: /EPGD/ })).toBeVisible();
+    await userEvent.click(canvas.getByRole("button", { name: "Cancel" }));
+    await waitFor(() => expect(canvas.queryByRole("link", { name: /EPGD/ })).toBeNull());
+    await expect(canvas.getByLabelText("Search airports")).toHaveValue("");
+  },
+};
+
+/** On a phone the sheet unfolds for an airport someone picks, and a tap on its handle folds it. */
+export const PhoneSheet: Story = {
+  globals: PHONE,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await waitFor(() => expect(canvas.queryByText("Loading the airports")).toBeNull());
+    await userEvent.type(canvas.getByLabelText("Search airports"), "waw{Enter}");
+    await expect(await canvas.findByRole("checkbox", { name: /Stands/ })).toBeVisible();
+    await userEvent.click(canvas.getByRole("button", { name: "Fold the sheet" }));
+    await waitFor(() => expect(canvas.queryByRole("checkbox", { name: /Stands/ })).toBeNull());
+    await expect(canvas.getByRole("heading", { name: "Warsaw Chopin" })).toBeVisible();
+    await userEvent.click(canvas.getByRole("button", { name: "Unfold the sheet" }));
+    await expect(await canvas.findByRole("checkbox", { name: /Stands/ })).toBeVisible();
+  },
+};
