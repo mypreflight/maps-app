@@ -10,5 +10,5 @@ export const SITE_DESCRIPTION =
   "Free airport maps for flight simulation. See the runways, taxiways, terminals, stands and gates of any airport we hold, drawn like a printed chart.";
 export const SITE_CARD = {
   path: "/social/maps.jpg",
-  alt: "MyPreflight Maps, airport maps for flight simulation, beside the map of Amsterdam Schiphol.",
+  alt: "MyPreflight Maps, airport maps for flight simulation, beside the end of runway 33 at Warsaw Chopin.",
 };

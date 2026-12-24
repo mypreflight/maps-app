@@ -3,6 +3,7 @@ import { createHash } from "node:crypto";
 import { copyFile, mkdir, readdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { chromium } from "playwright";
+import { colours, drawAirport } from "./draw_airport.mjs";
 
 const directory = "build/client";
 const site = "https://maps.mypreflight.io";
@@ -11,27 +12,18 @@ const output = join(directory, "social");
 const siteCard = "maps.jpg";
 const drawnFile = "cards.json";
 
-/** Raise it when the card or the renderer changes how an airport looks, so every card is drawn again. */
-const design = 1;
+/** Raise it when the picture changes how an airport looks, so every one is drawn again. */
+const design = 2;
 
 /** Codes given on the command line draw only those airports, to look at a change. */
 const wanted = process.argv.slice(2);
-const pagesAtOnce = 4;
+const pagesAtOnce = 6;
 const attempts = 2;
 const card = { width: 1200, height: 630 };
-const map = { width: 700, height: 630 };
-/** The site keeps this much of a wide window for its panel, and centres the airport in the rest. */
-const panel = 376;
-const contentTypes = {
-  css: "text/css",
-  html: "text/html",
-  js: "text/javascript",
-  json: "application/json",
-  mjs: "text/javascript",
-  svg: "image/svg+xml",
-};
+/** Where the airport stands: beside the words, clear of the edges. */
+const airportBox = { x: 520, y: 70, width: 610, height: 480 };
 
-const logo = await readFile("app/assets/logo.svg", "base64");
+const pin = await readFile("app/assets/pin.svg", "base64");
 const escaped = (text) => text.replace(/[&<>"]/g, (letter) => `&#${letter.charCodeAt(0)};`);
 
 async function inParallel(items, count, run) {
@@ -49,96 +41,57 @@ async function fetchJson(url) {
   return response.json();
 }
 
-/** The built site answers under its own address. */
-async function serveBuild(context) {
-  await context.route(`${site}/**`, async (route) => {
-    const { pathname } = new URL(route.request().url());
-    const file = /\.\w+$/.test(pathname) ? pathname : `${pathname}.html`;
-    try {
-      const body = await readFile(join(directory, file));
-      await route.fulfill({ body, contentType: contentTypes[file.split(".").pop()] ?? "application/octet-stream" });
-    } catch {
-      await route.fulfill({ status: 404, body: "" });
-    }
-  });
-}
-
-/** Cloudflare keeps what the live site reads for an hour or more. Read from here, the API answers with the data of now. */
-async function serveFreshData(context) {
-  await context.route(`${api}/**`, async (route) => {
-    const response = await fetch(route.request().url());
-    const body = Buffer.from(await response.arrayBuffer());
-    const headers = { "access-control-allow-origin": "*", "content-type": "application/json" };
-    await route.fulfill({ status: response.status, headers, body });
-  });
-}
-
-/** Drawing an airport is not a visit, so the visitor counter never loads here. */
-async function blockVisitorCounter(context) {
-  await context.route("https://static.cloudflareinsights.com/**", (route) => route.abort());
-}
-
 function cardPage({ heading, codes, text, picture }) {
-  const headingSize = heading.length > 30 ? 40 : heading.length > 20 ? 46 : 54;
+  const headingSize = heading.length > 30 ? 42 : heading.length > 20 ? 48 : 56;
   return `<!doctype html><html><head><meta charset="utf-8">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;700&family=Roboto+Mono:wght@500&display=block">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;700&family=Roboto+Mono:wght@500;700&display=block">
 <style>
   * { box-sizing: border-box; margin: 0; }
-  body { width: ${card.width}px; height: ${card.height}px; display: flex; background: #030712; color: #d1d5db; font-family: "Noto Sans", sans-serif; }
-  .text { width: ${card.width - map.width}px; padding: 56px 36px 56px 64px; display: flex; flex-direction: column; }
-  .brand { display: flex; align-items: center; gap: 14px; font-size: 30px; line-height: 1; color: #8da2fb; }
-  .brand img { height: 38px; }
-  .brand span { color: #9ca3af; font-size: 24px; margin-left: 2px; }
-  h1 { margin-top: auto; font-size: ${headingSize}px; line-height: 1.14; letter-spacing: -0.02em; color: #fff; text-wrap: balance; }
-  .codes { margin-top: 22px; font: 500 34px/1 "Roboto Mono", monospace; color: #8da2fb; }
-  .subject { margin-top: 20px; font-size: 24px; line-height: 1.4; }
-  .use { margin-top: auto; font-size: 20px; line-height: 1.5; color: #9ca3af; }
-  .map { position: relative; width: ${map.width}px; height: ${map.height}px; }
-  .map img { display: block; width: 100%; height: 100%; }
-  .map p { position: absolute; right: 0; bottom: 0; padding: 3px 9px; border-top-left-radius: 6px; background: #ffffffd9; color: #4b5563; font-size: 14px; }
+  body { position: relative; width: ${card.width}px; height: ${card.height}px; overflow: hidden; background: ${colours.light.land}; color: #374151; font-family: "Noto Sans", sans-serif; }
+  svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .words { position: absolute; top: 60px; bottom: 52px; left: 60px; width: 400px; display: flex; flex-direction: column; }
+  h1 { font-size: ${headingSize}px; line-height: 1.12; letter-spacing: -0.02em; color: #111827; text-wrap: pretty; }
+  .codes { margin-top: 20px; font: 500 34px/1 "Roboto Mono", monospace; color: #5850ec; }
+  .subject { margin-top: 18px; font-size: 24px; line-height: 1.4; }
+  .brand { margin-top: auto; display: flex; align-items: center; gap: 13.5px; font-size: 30px; line-height: 1; }
+  .brand img { height: 48px; }
+  .brand span { color: #6b7280; }
+  .credit { position: absolute; right: 16px; bottom: 12px; padding: 4px 8px; border-radius: 4px; background: rgb(255 255 255 / 0.75); color: #4b5563; font-size: 15px; }
 </style></head><body>
-<div class="text">
-  <div class="brand"><img src="data:image/svg+xml;base64,${logo}" alt=""><div>my<b>preflight</b></div><span>Maps</span></div>
+${picture}
+<div class="words">
   <h1>${escaped(heading)}</h1>
   ${codes === null ? "" : `<p class="codes">${escaped(codes)}</p>`}
   <p class="subject">${escaped(text)}</p>
-  <p class="use">${codes === null ? "maps.mypreflight.io" : "Airport map for flight simulation"}</p>
+  <div class="brand"><img src="data:image/svg+xml;base64,${pin}" alt=""><div>my<b>preflight</b> <span>Maps</span></div></div>
 </div>
-<div class="map"><img src="data:image/png;base64,${picture}" alt=""><p>© OpenStreetMap contributors</p></div>
+<p class="credit">For flight simulation only · © OpenStreetMap contributors</p>
 </body></html>`;
 }
 
-async function photographMap(page, code) {
-  await page.setViewportSize({ width: panel + map.width, height: map.height });
-  await page.goto(`${site}/${code}`);
-  await page.locator(".airport-chart fieldset").waitFor({ timeout: 45_000 });
-  await page.waitForLoadState("networkidle");
-  await page.addStyleTag({ content: "main > *, .leaflet-container > :not(.leaflet-map-pane) { visibility: hidden !important; } main > .leaflet-container { visibility: visible !important; }" });
-  await page.waitForTimeout(500);
-  return (await page.screenshot({ clip: { x: panel, y: 0, ...map } })).toString("base64");
+/** Read from here, the API answers with the data of now. Cloudflare keeps what the live site reads for an hour or more. */
+async function drawingOf({ id }) {
+  const read = (path) => fetchJson(`${api}/api/v1/airport/${id}${path}`);
+  const [airport, runways, terminals, ground] = await Promise.all(["", "/runway", "/terminal", "/ground-map"].map(read));
+  const drawing = drawAirport({ airport, runways, terminals, ground }, airportBox);
+  return `<svg viewBox="0 0 ${card.width} ${card.height}">${drawing}</svg>`;
 }
 
-async function draw(context, { code, file, ...words }) {
+async function draw(context, { file, ...words }) {
   const page = await context.newPage();
   try {
-    const picture = await photographMap(page, code);
-    await page.setViewportSize(card);
-    await page.setContent(cardPage({ ...words, picture }), { waitUntil: "networkidle" });
+    await page.setContent(cardPage(words), { waitUntil: "networkidle" });
     await page.evaluate(() => document.fonts.ready);
-    await page.screenshot({ path: join(output, file), type: "jpeg", quality: 86 });
+    await page.screenshot({ path: join(output, file), type: "jpeg", quality: 88 });
   } finally {
     await page.close();
   }
 }
 
 async function withBrowser(run) {
-  const browser = await chromium.launch({ args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader"] });
+  const browser = await chromium.launch();
   try {
-    const context = await browser.newContext({ colorScheme: "light", reducedMotion: "reduce", serviceWorkers: "block" });
-    await serveBuild(context);
-    await serveFreshData(context);
-    await blockVisitorCounter(context);
-    await run(context);
+    await run(await browser.newContext({ viewport: card }));
   } finally {
     await browser.close();
   }
@@ -147,9 +100,10 @@ async function withBrowser(run) {
 await mkdir(output, { recursive: true });
 
 if (wanted.includes("--site")) {
+  const picture = await readFile("bin/assets/site-card.svg", "utf8");
   await withBrowser((context) =>
     draw(context, {
-      code: "EHAM",
+      picture,
       file: siteCard,
       heading: "Airport maps for flight simulation",
       codes: null,
@@ -197,7 +151,7 @@ if (waiting.length > 0) {
       const words = { heading: name, codes: [code, iataCode].filter(Boolean).join(" · "), text: `${city.name}, ${country.name}` };
       for (let attempt = 1; attempt <= attempts; attempt++) {
         try {
-          await draw(context, { code, file, ...words });
+          await draw(context, { file, picture: await drawingOf(airport), ...words });
           drawn[code] = print;
           return;
         } catch (error) {

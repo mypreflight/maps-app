@@ -96,7 +96,7 @@ export function airportHead(facts: AirportFacts): MetaDescriptor[] {
   const url = `${SITE_URL}/${airport.icaoCode}`;
   const card = {
     path: `/social/${airport.icaoCode}.jpg`,
-    alt: `Map of ${airport.name} (${airport.icaoCode}, ${airport.iataCode}), drawn like a printed chart.`,
+    alt: `${airport.name} (${airport.icaoCode}, ${airport.iataCode}) seen from above, with its runways and their numbers.`,
   };
   return [
     ...pageHead(airportTitle(airport), airportDescription(facts), url, card),
