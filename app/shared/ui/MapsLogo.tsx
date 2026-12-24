@@ -1,5 +1,6 @@
 import { twMerge } from "tailwind-merge";
 import pin from "~/assets/pin.svg";
+import { MapsName } from "~/shared/ui/MapsName";
 
 type Props = {
   className?: string;
@@ -16,7 +17,7 @@ export function MapsLogo({ className }: Props) {
     >
       <img src={pin} alt="" className="h-[1.6em] w-auto" />
       <span>
-        my<span className="font-bold">preflight</span> <span className="text-gray-500 dark:text-gray-400">Maps</span>
+        <MapsName />
       </span>
     </span>
   );

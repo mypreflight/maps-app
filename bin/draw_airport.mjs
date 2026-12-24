@@ -123,6 +123,7 @@ function placeBadges(strips, place) {
 /** The airport as one flat drawing, in the shapes and colours of the splash. */
 export function drawAirport({ airport, runways, terminals, ground }, box, colour = colours.light) {
   const strips = runwayStrips(runways);
+  if (strips.length === 0) throw new Error("No runway to draw.");
   const aprons = ground.aprons.flatMap(({ outlines }) => outlines);
   const runwayEnds = strips.flatMap(({ ends }) => ends.map(({ at }) => at));
   const { scale, place } = projection([...runwayEnds, ...aprons.flat()], airport.location.latitude, box);
