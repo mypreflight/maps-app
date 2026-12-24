@@ -1,21 +1,15 @@
-import logo from "~/assets/logo.svg";
-import logoWhite from "~/assets/logo.white.svg";
+import runwayDark from "~/assets/splash-dark.svg";
+import runwayLight from "~/assets/splash-light.svg";
 import { Wordmark } from "~/shared/ui/Wordmark";
 
 export default function Splash() {
   return (
-    <div className="flex h-dvh w-full items-center justify-center bg-gray-50 dark:bg-gray-950">
-      <div className="text-center animate-pulse">
-        <img src={logo} alt="MyPreflight logo" className="mx-auto mb-4 size-14 md:mb-8 md:size-24 dark:hidden" />
-        <img
-          src={logoWhite}
-          alt="MyPreflight logo"
-          className="hidden dark:block mx-auto mb-4 size-14 md:mb-8 md:size-24"
-        />
-        <h1 className="text-2xl text-indigo-500 dark:text-white md:text-4xl">
-          <Wordmark />
-        </h1>
-      </div>
+    <div className="relative h-dvh w-full overflow-hidden bg-[#dfe5e4] dark:bg-[#0d121c]">
+      <img src={runwayLight} alt="" className="absolute inset-0 size-full object-cover dark:hidden" />
+      <img src={runwayDark} alt="" className="absolute inset-0 hidden size-full object-cover dark:block" />
+      <h1 className="absolute bottom-[10dvh] left-8 text-[1.75rem]/9 text-gray-700 motion-safe:animate-pulse md:left-12 md:text-4xl dark:text-white">
+        <Wordmark /> <span className="text-gray-500 dark:text-gray-400">Maps</span>
+      </h1>
     </div>
   );
 }

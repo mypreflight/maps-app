@@ -1,4 +1,5 @@
 export const SITE_TITLE = "MyPreflight Maps";
+export const HOME_SCREEN_NAME = "Maps";
 export const SITE_URL = "https://maps.mypreflight.io";
 export const PRIVACY_URL = "https://mypreflight.io/privacy/";
 export const APP_URL = "https://app.mypreflight.io";
