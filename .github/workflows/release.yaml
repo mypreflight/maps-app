@@ -34,6 +34,10 @@ jobs:
         env:
           VITE_CARTO_API_KEY: ${{ vars.VITE_CARTO_API_KEY }}
           VITE_CLOUDFLARE_ANALYTICS_TOKEN: ${{ vars.VITE_CLOUDFLARE_ANALYTICS_TOKEN }}
+      - name: "Install Playwright Chromium"
+        run: npx playwright install --with-deps chromium
+      - name: "Draw the preview pictures of new and changed airports"
+        run: npm run generate:social-cards
       - name: "Keep the chunks of builds deployed in the last 30 days"
         run: |
           live_origin="$(gh api "repos/$GITHUB_REPOSITORY/pages" --jq .html_url)"

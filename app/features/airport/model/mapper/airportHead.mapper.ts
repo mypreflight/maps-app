@@ -94,8 +94,12 @@ export function unnamedHead(): MetaDescriptor[] {
 export function airportHead(facts: AirportFacts): MetaDescriptor[] {
   const { airport } = facts;
   const url = `${SITE_URL}/${airport.icaoCode}`;
+  const card = {
+    path: `/social/${airport.icaoCode}.jpg`,
+    alt: `Map of ${airport.name} (${airport.icaoCode}, ${airport.iataCode}), drawn like a printed chart.`,
+  };
   return [
-    ...pageHead(airportTitle(airport), airportDescription(facts), url, SITE_CARD),
+    ...pageHead(airportTitle(airport), airportDescription(facts), url, card),
     {
       "script:ld+json": {
         "@context": "https://schema.org",
@@ -110,6 +114,7 @@ export function airportHead(facts: AirportFacts): MetaDescriptor[] {
         },
         geo: { "@type": "GeoCoordinates", ...airport.location },
         hasMap: url,
+        image: SITE_URL + card.path,
       },
     },
   ];
