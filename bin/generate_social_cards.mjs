@@ -55,8 +55,8 @@ function cardPage({ heading, codes, text, picture }) {
   .subject { margin-top: 18px; font-size: 24px; line-height: 1.4; }
   .brand { margin-top: auto; display: flex; align-items: center; gap: 14px; font-size: 30px; line-height: 1; }
   .brand img { height: 50px; }
-  .brand span, .credit { color: #4b5563; }
-  .credit { position: absolute; right: 24px; bottom: 18px; font-size: 15px; }
+  .brand span { color: #6b7280; }
+  .credit { color: #4b5563; position: absolute; right: 24px; bottom: 18px; font-size: 15px; }
 </style></head><body>
 ${picture}
 <div class="words">
