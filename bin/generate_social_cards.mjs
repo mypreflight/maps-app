@@ -73,6 +73,11 @@ async function serveFreshData(context) {
   });
 }
 
+/** Drawing an airport is not a visit, so the visitor counter never loads here. */
+async function blockVisitorCounter(context) {
+  await context.route("https://static.cloudflareinsights.com/**", (route) => route.abort());
+}
+
 function cardPage({ heading, codes, text, picture }) {
   const headingSize = heading.length > 30 ? 40 : heading.length > 20 ? 46 : 54;
   return `<!doctype html><html><head><meta charset="utf-8">
@@ -132,6 +137,7 @@ async function withBrowser(run) {
     const context = await browser.newContext({ colorScheme: "light", reducedMotion: "reduce", serviceWorkers: "block" });
     await serveBuild(context);
     await serveFreshData(context);
+    await blockVisitorCounter(context);
     await run(context);
   } finally {
     await browser.close();
