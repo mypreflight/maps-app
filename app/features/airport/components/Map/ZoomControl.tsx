@@ -2,7 +2,13 @@ import L from "leaflet";
 import { type ReactNode, useEffect, useRef } from "react";
 import { LuMinus, LuPlus } from "react-icons/lu";
 import { useMap } from "react-leaflet";
+import { twMerge } from "tailwind-merge";
 import { WIDE_PADDING } from "~/features/airport/model/mapView.model";
+
+type Props = {
+  panelWidth?: number;
+  className?: string;
+};
 
 type StepProps = {
   label: string;
@@ -23,7 +29,7 @@ function ZoomStep({ label, onClick, children }: StepProps) {
   );
 }
 
-export function ZoomControl() {
+export function ZoomControl({ panelWidth = WIDE_PADDING.topLeft[0], className }: Props) {
   const map = useMap();
   const ref = useRef<HTMLDivElement>(null);
 
@@ -34,14 +40,17 @@ export function ZoomControl() {
   /** Around the middle of what the panel leaves free, which is where the airport is. */
   const zoomBy = (steps: number) => {
     const { x, y } = map.getSize();
-    const middle = L.point((WIDE_PADDING.topLeft[0] + x) / 2, y / 2);
+    const middle = L.point((panelWidth + x) / 2, y / 2);
     map.setZoomAround(middle, Math.min(Math.max(map.getZoom() + steps, map.getMinZoom()), map.getMaxZoom()));
   };
 
   return (
     <div
       ref={ref}
-      className="absolute right-4 bottom-9 z-[1000] hidden flex-col divide-y divide-gray-200 overflow-hidden rounded-lg border border-gray-200 bg-white md:flex dark:divide-gray-700 dark:border-gray-700 dark:bg-gray-900"
+      className={twMerge(
+        "absolute right-4 bottom-9 z-[1000] hidden flex-col divide-y divide-gray-200 overflow-hidden rounded-lg border border-gray-200 bg-white md:flex dark:divide-gray-700 dark:border-gray-700 dark:bg-gray-900",
+        className,
+      )}
     >
       <ZoomStep label="Zoom in" onClick={() => zoomBy(1)}>
         <LuPlus aria-hidden className="size-5" />

@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { isRouteErrorResponse, Link, Links, Meta, Outlet, Scripts } from "react-router";
 import { HOME_SCREEN_NAME, SITE_DESCRIPTION, SITE_TITLE } from "~/consts";
 import Splash from "~/routes/common/Splash";
+import { useIsEmbed } from "~/shared/hooks/useIsEmbed";
 import { useIsRunning } from "~/shared/hooks/useIsRunning";
 import { appleSplashScreenLinks } from "~/shared/pwa/appleSplashScreens";
 import { ThemeColorSync } from "~/shared/pwa/ThemeColorSync";
@@ -47,12 +48,19 @@ type LayoutProps = {
   children: ReactNode;
 };
 
+/** A frame on another page stores nothing, counts no visit and installs nothing. */
 export function Layout({ children }: LayoutProps) {
+  const isEmbed = useIsEmbed();
+
   return (
     <html lang="en" suppressHydrationWarning>
       <head>
-        <script type="text/javascript" src="/sw-recovery.js"></script>
-        <ThemeModeScript />
+        {!isEmbed && (
+          <>
+            <script type="text/javascript" src="/sw-recovery.js"></script>
+            <ThemeModeScript />
+          </>
+        )}
         <meta charSet="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
         <meta name="theme-color" content="#ffffff" media="(min-width: 768px) and (prefers-color-scheme: light)" />
@@ -69,7 +77,7 @@ export function Layout({ children }: LayoutProps) {
       <body>
         {children}
         <Scripts />
-        <VisitorCounter />
+        {!isEmbed && <VisitorCounter />}
       </body>
     </html>
   );
@@ -81,10 +89,11 @@ export function HydrateFallback() {
 
 export default function App() {
   const isRunning = useIsRunning();
+  const isEmbed = useIsEmbed();
 
   return (
     <ThemeProvider theme={theme()}>
-      {isRunning && (
+      {isRunning && !isEmbed && (
         <>
           <ThemeColorSync />
           <UpdatePrompt />
