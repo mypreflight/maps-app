@@ -10,9 +10,9 @@ const entries = await readdir(directory, { withFileTypes: true });
 const codes = entries.filter((entry) => entry.isDirectory() && /^[A-Z0-9]{3,4}$/.test(entry.name)).map(({ name }) => name);
 
 /** GitHub Pages answers /EPWA from EPWA.html, and redirects it to /EPWA/ when the page is a folder. */
-async function flatten(code) {
-  await rename(join(directory, code, "index.html"), join(directory, `${code}.html`));
-  await rm(join(directory, code), { recursive: true });
+async function flatten(page) {
+  await rename(join(directory, page, "index.html"), join(directory, `${page}.html`));
+  await rm(join(directory, page), { recursive: true });
 }
 
 /** GitHub Pages tells /EPWA from /epwa. The copy names /EPWA as its address, so search engines count the two as one page. */
@@ -34,7 +34,7 @@ async function canonicalOf(page) {
   return address;
 }
 
-await Promise.all(codes.map(flatten));
+await Promise.all(["embed", ...codes].map(flatten));
 await Promise.all(entries.filter(({ name }) => name.endsWith(".data")).map(({ name }) => rm(join(directory, name))));
 
 const addresses = new Set(await Promise.all(["index.html", ...codes.map((code) => `${code}.html`)].map(canonicalOf)));
