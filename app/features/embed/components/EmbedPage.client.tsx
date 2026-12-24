@@ -1,4 +1,5 @@
-import { useEffect, useMemo } from "react";
+import type L from "leaflet";
+import { useEffect, useMemo, useState } from "react";
 import { MapContainer } from "react-leaflet";
 import { AirportLayer } from "~/features/airport/components/Map/AirportLayer";
 import { ZoomControl } from "~/features/airport/components/Map/ZoomControl";
@@ -30,6 +31,7 @@ function tellPageAround(message: EmbedMessage) {
 
 /** One airport for a frame on another page: the map, its zoom buttons and its credits, and nothing that leads elsewhere. */
 export function EmbedPage({ request: { code, view, theme } }: Props) {
+  const [map, setMap] = useState<L.Map | null>(null);
   const { airports, hasFailed: haveAirportsFailed, retry: retryAirports } = useAirportMarkers();
   const airport = airports === null || code === null ? null : findByCode(airports, code);
   const { drawing, hasFailed: hasDrawingFailed, retry: retryDrawing } = useAirportDrawing(airport?.id ?? null);
@@ -54,6 +56,7 @@ export function EmbedPage({ request: { code, view, theme } }: Props) {
   return (
     <main className="airport-chart relative h-dvh w-full overflow-hidden bg-gray-100 dark:bg-gray-950">
       <MapContainer
+        ref={setMap}
         center={view?.center ?? START_CENTER}
         zoom={view?.zoom ?? START_ZOOM}
         zoomSnap={0}
@@ -67,8 +70,8 @@ export function EmbedPage({ request: { code, view, theme } }: Props) {
         <ChartMovement />
         {view === null && bounds && <EmbedCamera bounds={bounds} />}
         {drawing && bounds && <AirportLayer drawing={drawing} bounds={bounds} layers={DEFAULT_LAYERS} />}
-        <ZoomControl panelWidth={0} className="flex" />
       </MapContainer>
+      <ZoomControl map={map} panelWidth={0} className="flex" />
       {hasFailed && (
         <div className="absolute inset-0 z-20 grid place-items-center">
           <div className={CARD}>

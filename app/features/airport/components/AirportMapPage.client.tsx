@@ -20,6 +20,7 @@ import { ListSummary } from "~/features/airport/components/Panel/ListSummary";
 import { PanelHeader } from "~/features/airport/components/Panel/PanelHeader";
 import { useAirportDrawing } from "~/features/airport/hooks/useAirportDrawing";
 import { useAirportMarkers } from "~/features/airport/hooks/useAirportMarkers";
+import { useMapTurnGestures } from "~/features/airport/hooks/useMapTurn";
 import type { AirportMarker } from "~/features/airport/model/airport.model";
 import { airportBounds } from "~/features/airport/model/calculation/airportBounds.calculation";
 import {
@@ -60,6 +61,9 @@ export function AirportMapPage({ code }: Props) {
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [isExpanded, setIsExpanded] = useState(false);
   const isOpenedByMap = useRef(false);
+  const [map, setMap] = useState<L.Map | null>(null);
+  const [frame, setFrame] = useState<HTMLElement | null>(null);
+  useMapTurnGestures(map, frame);
   const [layers, setLayers] = useState<MapLayer[]>(DEFAULT_LAYERS);
   const [inView, setInView] = useState<AirportMarker[]>(NO_AIRPORTS);
 
@@ -157,8 +161,9 @@ export function AirportMapPage({ code }: Props) {
   const mustShowBody = showsList ? haveAirportsFailed : hasFailed;
 
   return (
-    <main className="airport-chart relative h-app w-full overflow-hidden bg-gray-100 dark:bg-gray-950">
+    <main ref={setFrame} className="airport-chart relative h-app w-full overflow-hidden bg-gray-100 dark:bg-gray-950">
       <MapContainer
+        ref={setMap}
         center={START_CENTER}
         zoom={START_ZOOM}
         zoomSnap={0}
@@ -184,15 +189,15 @@ export function AirportMapPage({ code }: Props) {
         ) : (
           <AirportZoomStages bounds={NO_BOUNDS} />
         )}
-        <ZoomControl />
       </MapContainer>
+      <ZoomControl map={map} />
       <MapActions />
       <MapCredits />
       {showsList && <h1 className="sr-only">{SITE_HEADING}</h1>}
       <AirportPanel
         header={header}
         summary={showsList ? <ListSummary status={status ?? "Airports"} /> : <AirportSummary airport={open} />}
-        controls={<SheetControls />}
+        controls={<SheetControls map={map} />}
         fillsHeight={showsList}
         isExpanded={isExpanded || mustShowBody}
         onExpandedChange={setIsExpanded}

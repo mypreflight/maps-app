@@ -1,6 +1,7 @@
-import L from "leaflet";
+import type L from "leaflet";
 import { useEffect, useRef } from "react";
 import { useMap, useMapEvents } from "react-leaflet";
+import { freeFrame } from "~/features/airport/components/Map/freeFrame";
 import type { AirportMarker } from "~/features/airport/model/airport.model";
 import { airportInView } from "~/features/airport/model/calculation/airportInView.calculation";
 import {
@@ -10,6 +11,7 @@ import {
   START_BOUNDS,
   WIDE_PADDING,
 } from "~/features/airport/model/mapView.model";
+import { containerToFramePoint, frameToContainerPoint, stopTurning, turnMap } from "~/shared/lib/mapTurn";
 import { readSafeArea } from "~/shared/lib/safeArea";
 
 type Props = {
@@ -44,17 +46,9 @@ function fitOptions({ topLeft, bottomRight }: MapPadding): L.FitBoundsOptions {
   };
 }
 
-/** The part of the map the panel leaves free. */
-function visibleBounds(map: L.Map, isWide: boolean): L.LatLngBounds {
-  const { x, y } = map.getSize();
-  const left = isWide ? WIDE_PADDING.topLeft[0] : 0;
-  const bottom = isWide ? y : y - PHONE_LIST_PADDING.bottomRight[1] - readSafeArea().bottom;
-  return L.latLngBounds(map.containerPointToLatLng([left, 0]), map.containerPointToLatLng([x, bottom]));
-}
-
 /**
  * Moves the map to the airport someone opens, and opens the airport the map is brought to. An airport the map opened or
- * closed by itself leaves the view alone.
+ * closed by itself leaves the view alone. One someone picks is shown north up.
  */
 export function MapCamera({
   airports,
@@ -74,14 +68,17 @@ export function MapCamera({
 
   const reportInView = () => {
     if (!isPlaced.current || isAirportOpen) return;
-    const visible = visibleBounds(map, isWide);
-    onAirportsInView(airports.filter(({ location }) => visible.contains([location.latitude, location.longitude])));
+    const free = freeFrame(map, isWide);
+    const isInView = ({ location }: AirportMarker) =>
+      free.contains(containerToFramePoint(map, map.latLngToContainerPoint([location.latitude, location.longitude])));
+    onAirportsInView(airports.filter(isInView));
   };
 
   const follow = () => {
     const isOnItsWay = isAirportOpen ? openId === null || openId !== shownId.current : shownId.current !== null;
     if (!isPlaced.current || isOnItsWay) return;
-    const airport = airportInView(airports, visibleBounds(map, isWide).getCenter(), map.getZoom(), openId);
+    const middle = map.containerPointToLatLng(frameToContainerPoint(map, freeFrame(map, isWide).getCenter()));
+    const airport = airportInView(airports, middle, map.getZoom(), openId);
     const airportId = airport?.id ?? null;
     if (airportId === openId || mapsChoice.current?.airportId === airportId) return;
     mapsChoice.current = { airportId };
@@ -113,6 +110,8 @@ export function MapCamera({
       if (shownId.current === null && !isFirstView.current) {
         listView.current = { center: map.getCenter(), zoom: map.getZoom() };
       }
+      stopTurning(map);
+      turnMap(map, 0);
       map.fitBounds(bounds, fitOptions(isWide ? WIDE_PADDING : PHONE_AIRPORT_PADDING));
       shownId.current = openId;
       return;

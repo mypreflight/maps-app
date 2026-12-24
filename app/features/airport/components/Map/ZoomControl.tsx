@@ -1,14 +1,10 @@
 import L from "leaflet";
-import { type ReactNode, useEffect, useRef } from "react";
+import type { ReactNode } from "react";
 import { LuMinus, LuPlus } from "react-icons/lu";
-import { useMap } from "react-leaflet";
 import { twMerge } from "tailwind-merge";
+import { CompassButton } from "~/features/airport/components/Map/CompassButton";
 import { WIDE_PADDING } from "~/features/airport/model/mapView.model";
-
-type Props = {
-  panelWidth?: number;
-  className?: string;
-};
+import { frameSize, frameToContainerPoint } from "~/shared/lib/mapTurn";
 
 type StepProps = {
   label: string;
@@ -29,35 +25,36 @@ function ZoomStep({ label, onClick, children }: StepProps) {
   );
 }
 
-export function ZoomControl({ panelWidth = WIDE_PADDING.topLeft[0], className }: Props) {
-  const map = useMap();
-  const ref = useRef<HTMLDivElement>(null);
+type Props = {
+  map: L.Map | null;
+  panelWidth?: number;
+  className?: string;
+};
 
-  useEffect(() => {
-    if (ref.current) L.DomEvent.disableClickPropagation(ref.current);
-  }, []);
-
+/** Beside the map, not in it, so that it stays put while the map turns. */
+export function ZoomControl({ map, panelWidth = WIDE_PADDING.topLeft[0], className }: Props) {
   /** Around the middle of what the panel leaves free, which is where the airport is. */
   const zoomBy = (steps: number) => {
-    const { x, y } = map.getSize();
-    const middle = L.point((panelWidth + x) / 2, y / 2);
+    if (map === null) return;
+    const { x, y } = frameSize(map);
+    const middle = frameToContainerPoint(map, L.point((panelWidth + x) / 2, y / 2));
     map.setZoomAround(middle, Math.min(Math.max(map.getZoom() + steps, map.getMinZoom()), map.getMaxZoom()));
   };
 
   return (
-    <div
-      ref={ref}
-      className={twMerge(
-        "absolute right-4 bottom-9 z-[1000] hidden flex-col divide-y divide-gray-200 overflow-hidden rounded-lg border border-gray-200 bg-white md:flex dark:divide-gray-700 dark:border-gray-700 dark:bg-gray-900",
-        className,
-      )}
-    >
-      <ZoomStep label="Zoom in" onClick={() => zoomBy(1)}>
-        <LuPlus aria-hidden className="size-5" />
-      </ZoomStep>
-      <ZoomStep label="Zoom out" onClick={() => zoomBy(-1)}>
-        <LuMinus aria-hidden className="size-5" />
-      </ZoomStep>
+    <div className={twMerge("absolute right-4 bottom-9 z-10 hidden flex-col items-center gap-2 md:flex", className)}>
+      <CompassButton
+        map={map}
+        className="flex size-9 items-center justify-center rounded-full border border-gray-200 bg-white hover:bg-gray-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-500 pointer-coarse:size-11 dark:border-gray-700 dark:bg-gray-900 dark:hover:bg-gray-800"
+      />
+      <div className="flex flex-col divide-y divide-gray-200 overflow-hidden rounded-lg border border-gray-200 bg-white dark:divide-gray-700 dark:border-gray-700 dark:bg-gray-900">
+        <ZoomStep label="Zoom in" onClick={() => zoomBy(1)}>
+          <LuPlus aria-hidden className="size-5" />
+        </ZoomStep>
+        <ZoomStep label="Zoom out" onClick={() => zoomBy(-1)}>
+          <LuMinus aria-hidden className="size-5" />
+        </ZoomStep>
+      </div>
     </div>
   );
 }
