@@ -1,5 +1,6 @@
 export const SITE_TITLE = "MyPreflight Maps";
 export const SITE_URL = "https://maps.mypreflight.io";
+export const PRIVACY_URL = "https://mypreflight.io/privacy/";
 export const APP_URL = "https://app.mypreflight.io";
 export const AUTHOR = { name: "Oskar Barcz", url: "https://barcz.me" };
 export const SITE_HEADING = "Airport maps for flight simulation";

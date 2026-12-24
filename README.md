@@ -48,6 +48,7 @@ echo 'VITE_FLIGHT_TRACKER_API_HOST=http://localhost' > .env.local
 |--------------------------------|----------|--------------------------------------------------------------------------------|
 | `VITE_FLIGHT_TRACKER_API_HOST` | yes      | Base URL of the API. `.env` holds the production one.                          |
 | `VITE_CARTO_API_KEY`           | no       | Removes the watermark from the CARTO tiles, used when the vector map can't load. |
+| `VITE_CLOUDFLARE_ANALYTICS_TOKEN` | no | Counts visits with Cloudflare Web Analytics. Set only for the release. |
 
 ### Checks
 

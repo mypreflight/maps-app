@@ -33,6 +33,7 @@ jobs:
         run: npm run build
         env:
           VITE_CARTO_API_KEY: ${{ vars.VITE_CARTO_API_KEY }}
+          VITE_CLOUDFLARE_ANALYTICS_TOKEN: ${{ vars.VITE_CLOUDFLARE_ANALYTICS_TOKEN }}
       - name: "Keep the chunks of builds deployed in the last 30 days"
         run: |
           live_origin="$(gh api "repos/$GITHUB_REPOSITORY/pages" --jq .html_url)"
