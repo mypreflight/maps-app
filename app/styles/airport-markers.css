@@ -72,18 +72,23 @@
   }
 }
 
-/* The name of the site straight on the map, readable over whatever is drawn under it. */
+/* The name of the site straight on the map, readable over whatever is drawn under it, dark taxiway signs included. */
 .map-wordmark {
+  --halo: #fff;
   text-shadow:
-    0 0 2px #fff,
-    0 0 4px #fff,
-    0 0 8px #fff;
+    1.5px 0 0 var(--halo),
+    -1.5px 0 0 var(--halo),
+    0 1.5px 0 var(--halo),
+    0 -1.5px 0 var(--halo),
+    1px 1px 0 var(--halo),
+    -1px 1px 0 var(--halo),
+    1px -1px 0 var(--halo),
+    -1px -1px 0 var(--halo),
+    0 0 4px var(--halo),
+    0 0 8px var(--halo);
 }
 .dark .map-wordmark {
-  text-shadow:
-    0 0 2px #0b0e14,
-    0 0 4px #0b0e14,
-    0 0 8px #0b0e14;
+  --halo: #0b0e14;
 }
 @media (width >= 48rem) {
   .map-wordmark {
