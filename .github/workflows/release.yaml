@@ -33,6 +33,7 @@ jobs:
         run: npm run build
         env:
           VITE_CARTO_API_KEY: ${{ vars.VITE_CARTO_API_KEY }}
+          VITE_CLOUDFLARE_ANALYTICS_TOKEN: ${{ vars.VITE_CLOUDFLARE_ANALYTICS_TOKEN }}
       - name: "Install Playwright Chromium"
         run: npx playwright install --with-deps chromium
       - name: "Draw the preview pictures of new and changed airports"
