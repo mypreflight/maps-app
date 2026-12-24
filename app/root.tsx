@@ -2,6 +2,7 @@ import { Button, ThemeModeScript, ThemeProvider } from "flowbite-react";
 import type { ReactNode } from "react";
 import { isRouteErrorResponse, Link, Links, Meta, Outlet, Scripts } from "react-router";
 import { HOME_SCREEN_NAME, SITE_DESCRIPTION, SITE_TITLE } from "~/consts";
+import { MessagePage } from "~/routes/common/MessagePage";
 import Splash from "~/routes/common/Splash";
 import { useIsRunning } from "~/shared/hooks/useIsRunning";
 import { appleSplashScreenLinks } from "~/shared/pwa/appleSplashScreens";
@@ -103,17 +104,14 @@ export function NotFoundError() {
   }
 
   return (
-    <main className="container mx-auto p-8 pt-24 md:pt-48 xl:pt-64">
-      <h1 className="text-9xl font-bold text-center text-indigo-500 mb-4">404</h1>
-      <div className="w-24 h-1 mx-auto bg-gray-600 dark:bg-gray-400 my-6"></div>
-      <h2 className="text-3xl font-semibold text-center text-indigo-500 mb-4">Page not found</h2>
-      <p className="text-gray-600 mx-auto text-center dark:text-gray-400 max-w-md mb-8">
-        No page in MyPreflight Maps matches this address. Check the link, or go to the map.
-      </p>
-      <Button as={Link} to="/" viewTransition replace color="indigo" outline className="mx-auto w-fit">
+    <MessagePage
+      title="Page not found"
+      message="No page in MyPreflight Maps matches this address. Check the link, or go to the map."
+    >
+      <Button as={Link} to="/" viewTransition replace color="indigo" className="mt-2">
         Go to the map
       </Button>
-    </main>
+    </MessagePage>
   );
 }
 
@@ -133,14 +131,15 @@ export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
   }
 
   return (
-    <main className="pt-16 p-4 container mx-auto">
-      <h1>Page failed to load</h1>
-      <p>{details}</p>
+    <MessagePage title="Page failed to load" message={details}>
+      <Button color="indigo" onClick={() => window.location.reload()} className="mt-2">
+        Reload
+      </Button>
       {stack && (
-        <pre className="w-full p-4 overflow-x-auto">
+        <pre className="max-h-60 w-full overflow-auto text-xs">
           <code>{stack}</code>
         </pre>
       )}
-    </main>
+    </MessagePage>
   );
 }
