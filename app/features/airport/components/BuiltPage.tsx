@@ -1,4 +1,5 @@
 import { SITE_HEADING } from "~/consts";
+import { StatusBarShade } from "~/features/airport/components/Map/StatusBarShade";
 import { AirportDetails } from "~/features/airport/components/Panel/AirportDetails";
 import { AirportListBody } from "~/features/airport/components/Panel/AirportListBody";
 import { AirportPanel } from "~/features/airport/components/Panel/AirportPanel";
@@ -59,6 +60,7 @@ export function BuiltPage({ data }: Props) {
           </AirportDetails>
         )}
       </AirportPanel>
+      <StatusBarShade />
     </main>
   );
 }

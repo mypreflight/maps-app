@@ -9,6 +9,8 @@ import { prefersReducedMotion } from "~/shared/lib/reducedMotion";
  */
 type Turn = {
   frame: HTMLElement;
+  /** Kept until the frame changes, because reading it in the middle of a turn makes the browser lay the page out again. */
+  frameSize: L.Point | null;
   /** Clockwise, in degrees, from -180 to 180. */
   degrees: number;
   animation: number;
@@ -18,6 +20,12 @@ type Turn = {
 export type Pivot = {
   framePoint: L.Point;
   position: L.LatLng;
+};
+
+/** How the basemap was last drawn: for which turn, and when. */
+type Level = {
+  degrees: number;
+  at: number;
 };
 
 type GlLayer = L.Layer & {
@@ -42,11 +50,17 @@ type TurnedMap = L.Map & {
   keyboard: L.Handler & { _setPanDelta: (delta: number) => void; _panKeys: Record<string, L.PointTuple> };
 };
 
-const TURN = "--map-turn";
+/** For what is read on the map: each label has its own, and a popup takes the one of its pane. */
+export const LABEL_TURN = "--label-turn";
+const POPUP_TURN = "--popup-turn";
+export const UPRIGHT_CLASS = "map-label-upright";
+/** How long the basemap's names may lean with the map before they are drawn level again. */
+const LEVEL_EVERY_MS = 50;
 const FULL_TURN = 360;
 const NORTH_MS = 320;
 
 const turns = new WeakMap<L.Map, Turn>();
+const levels = new WeakMap<GlLayer, Level>();
 
 export function normalizeDegrees(degrees: number): number {
   const positive = ((degrees % FULL_TURN) + FULL_TURN) % FULL_TURN;
@@ -64,8 +78,10 @@ export function mapTurn(map: L.Map): number {
 
 /** The size of the map on the screen, which stays the same while the map is turned. */
 export function frameSize(map: L.Map): L.Point {
-  const frame = turns.get(map)?.frame;
-  return frame === undefined ? map.getSize() : L.point(frame.clientWidth, frame.clientHeight);
+  const turn = turns.get(map);
+  if (turn === undefined) return map.getSize();
+  turn.frameSize ??= L.point(turn.frame.clientWidth, turn.frame.clientHeight);
+  return turn.frameSize;
 }
 
 export function frameToContainerPoint(map: L.Map, point: L.Point): L.Point {
@@ -91,12 +107,14 @@ function fitElement(map: TurnedMap, { frame, degrees }: Turn) {
   const { style } = map.getContainer();
   const before = map.getSize();
   if (degrees === 0) {
-    for (const property of ["position", "left", "top", "width", "height"]) style.removeProperty(property);
+    for (const property of ["position", "left", "top", "width", "height", "overflow"]) style.removeProperty(property);
   } else {
     const { clientWidth: width, clientHeight: height } = frame;
     /** The same parity as the frame, so the middle stays on the same pixel. */
     const side = Math.ceil(Math.hypot(width, height) / 2) * 2;
     style.position = "absolute";
+    /* The frame clips the map already, and clipping a turned square as well costs a phone a pass over all of it. */
+    style.overflow = "visible";
     style.width = `${side + (width % 2)}px`;
     style.height = `${side + (height % 2)}px`;
     style.left = `${(width - side - (width % 2)) / 2}px`;
@@ -129,6 +147,45 @@ function holdPivot(map: TurnedMap, { framePoint, position }: Pivot) {
   map.fire("move");
 }
 
+/** Told to each label rather than to the whole map, which would work out the style of every shape on it again. */
+function turnLabels(map: L.Map, degrees: number) {
+  for (const label of map.getContainer().querySelectorAll<HTMLElement>(`.${UPRIGHT_CLASS}`)) {
+    label.style.setProperty(LABEL_TURN, `${degrees}deg`);
+  }
+  map.getPane("popupPane")?.style.setProperty(POPUP_TURN, `${degrees}deg`);
+}
+
+/**
+ * Draws the basemap with its names level. In between it turns with the map as a picture, which costs next to nothing
+ * and never comes loose from the airport on it.
+ */
+function level(map: L.Map, layer: GlLayer) {
+  const degrees = mapTurn(map);
+  const last = levels.get(layer);
+  levels.set(layer, { degrees, at: performance.now() });
+  if (last?.degrees === degrees) return;
+  const glMap = layer.getMaplibreMap();
+  glMap.getCanvasContainer().style.transform = degrees === 0 ? "" : `rotate(${-degrees}deg)`;
+  glMap.jumpTo({ bearing: -degrees });
+}
+
+/** A pinch asks for the basemap on every zoom, move and turn. It is drawn once for all of them, before the same frame. */
+function drawOncePerFrame(map: L.Map, layer: GlLayer) {
+  const glMap = layer.getMaplibreMap();
+  const drawNow = glMap.redraw.bind(glMap);
+  let isAsked = false;
+  glMap.redraw = () => {
+    if (isAsked) return glMap;
+    isAsked = true;
+    queueMicrotask(() => {
+      if (layer._map !== null) level(map, layer);
+      isAsked = false;
+      if (layer._map !== null) drawNow();
+    });
+    return glMap;
+  };
+}
+
 /** Around the middle of the screen, unless something else is to stay in place. */
 export function turnMap(map: L.Map, degrees: number, pivot: Pivot | null = null) {
   const turn = turns.get(map);
@@ -137,10 +194,14 @@ export function turnMap(map: L.Map, degrees: number, pivot: Pivot | null = null)
   if (next === turn.degrees) return;
   const changesSize = (next === 0) !== (turn.degrees === 0);
   turn.degrees = next;
-  map.getContainer().style.setProperty(TURN, `${next}deg`);
+  map.getContainer().style.transform = next === 0 ? "" : `rotate(${next}deg)`;
   if (changesSize) fitElement(map as TurnedMap, turn);
   if (pivot !== null) holdPivot(map as TurnedMap, pivot);
-  for (const layer of glLayers(map)) layer.getMaplibreMap().jumpTo({ bearing: -next });
+  turnLabels(map, next);
+  for (const layer of glLayers(map)) {
+    const isDue = performance.now() - (levels.get(layer)?.at ?? 0) > LEVEL_EVERY_MS;
+    if (next === 0 || isDue) level(map, layer);
+  }
   map.fire("turn");
 }
 
@@ -156,6 +217,7 @@ export function endTurn(map: L.Map) {
     const step = rotated(L.point(x, y), -mapTurn(map));
     keyboard._panKeys[key] = [step.x, step.y];
   }
+  for (const layer of glLayers(map)) level(map, layer);
   map.fire("moveend");
   map.fire("turnend");
 }
@@ -226,7 +288,8 @@ function adoptLayer(map: L.Map, layer: L.Layer) {
   map.on("zoomanim", animateGlZoom as L.LeafletEventHandlerFn, gl);
   map.off("resize", gl._resize, gl);
   map.on("resize", resizeGl, gl);
-  gl.getMaplibreMap().jumpTo({ bearing: -mapTurn(map) });
+  drawOncePerFrame(map, gl);
+  level(map, gl);
 }
 
 /**
@@ -247,7 +310,7 @@ function turnDrags(map: TurnedMap) {
 
 export function makeTurnable(map: L.Map, frame: HTMLElement): () => void {
   const turned = map as TurnedMap;
-  const turn: Turn = { frame, degrees: 0, animation: 0 };
+  const turn: Turn = { frame, frameSize: null, degrees: 0, animation: 0 };
   turns.set(map, turn);
   turnDrags(turned);
 
@@ -271,7 +334,13 @@ export function makeTurnable(map: L.Map, frame: HTMLElement): () => void {
   map.eachLayer((layer) => adoptLayer(map, layer));
   map.on("layeradd", onLayer);
 
+  const forgetSize = () => {
+    turn.frameSize = null;
+  };
+  /** Leaflet answers a resized window before the observer does. */
+  window.addEventListener("resize", forgetSize);
   const resizes = new ResizeObserver(() => {
+    forgetSize();
     if (turn.degrees !== 0) fitElement(turned, turn);
   });
   resizes.observe(frame);
@@ -279,6 +348,7 @@ export function makeTurnable(map: L.Map, frame: HTMLElement): () => void {
   return () => {
     stopTurning(map);
     resizes.disconnect();
+    window.removeEventListener("resize", forgetSize);
     map.off("layeradd", onLayer);
   };
 }
