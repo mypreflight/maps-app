@@ -1,7 +1,7 @@
 import { twMerge } from "tailwind-merge";
 
 const SOURCES = [
-  { label: "OpenStreetMap", href: "https://www.openstreetmap.org/copyright" },
+  { label: "OpenStreetMap contributors", href: "https://www.openstreetmap.org/copyright" },
   { label: "VersaTiles", href: "https://versatiles.org" },
   { label: "ESA WorldCover", href: "https://esa-worldcover.org/en/data-access" },
 ];

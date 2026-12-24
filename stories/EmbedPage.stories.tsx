@@ -35,7 +35,7 @@ export const OneAirport: Story = {
     const canvas = within(canvasElement);
     await isTold("ready");
     await expect(canvas.getByText(/For flight simulation only/)).toBeVisible();
-    await expect(canvas.getByRole("link", { name: "OpenStreetMap" })).toBeVisible();
+    await expect(canvas.getByRole("link", { name: "OpenStreetMap contributors" })).toBeVisible();
     await expect(canvas.getByRole("button", { name: "Zoom in" })).toBeVisible();
     await expect(canvas.queryByLabelText("Search airports")).toBeNull();
     await expect(canvas.queryByText("Open MyPreflight")).toBeNull();

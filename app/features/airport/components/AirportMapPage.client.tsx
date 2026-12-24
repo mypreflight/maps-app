@@ -1,21 +1,26 @@
 import L from "leaflet";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { MapContainer } from "react-leaflet";
-import { useNavigate } from "react-router";
+import { useLocation, useNavigate } from "react-router";
 import { SITE_HEADING, SITE_HEADLINE } from "~/consts";
 import { AirportLayer } from "~/features/airport/components/Map/AirportLayer";
 import { AirportMarkers } from "~/features/airport/components/Map/AirportMarkers";
 import { MapActions } from "~/features/airport/components/Map/MapActions";
 import { MapCamera } from "~/features/airport/components/Map/MapCamera";
 import { MapCredits } from "~/features/airport/components/Map/MapCredits";
+import { SheetControls } from "~/features/airport/components/Map/SheetControls";
+import { StatusBarShade } from "~/features/airport/components/Map/StatusBarShade";
 import { ZoomControl } from "~/features/airport/components/Map/ZoomControl";
 import { AirportDetails } from "~/features/airport/components/Panel/AirportDetails";
 import { AirportDetailsBody } from "~/features/airport/components/Panel/AirportDetailsBody";
 import { AirportListBody } from "~/features/airport/components/Panel/AirportListBody";
 import { AirportPanel } from "~/features/airport/components/Panel/AirportPanel";
+import { AirportSummary } from "~/features/airport/components/Panel/AirportSummary";
+import { ListSummary } from "~/features/airport/components/Panel/ListSummary";
 import { PanelHeader } from "~/features/airport/components/Panel/PanelHeader";
 import { useAirportDrawing } from "~/features/airport/hooks/useAirportDrawing";
 import { useAirportMarkers } from "~/features/airport/hooks/useAirportMarkers";
+import { useMapTurnGestures } from "~/features/airport/hooks/useMapTurn";
 import type { AirportMarker } from "~/features/airport/model/airport.model";
 import { airportBounds } from "~/features/airport/model/calculation/airportBounds.calculation";
 import {
@@ -48,11 +53,17 @@ const WITHOUT_TAXIWAYS = "Taxiways aren’t in yet. The map shows runways, termi
 
 export function AirportMapPage({ code }: Props) {
   const navigate = useNavigate();
+  const { key: visit } = useLocation();
   const isWide = useMediaQuery(SHELL_BARS_QUERY);
   const { airports, hasFailed: haveAirportsFailed, retry: retryAirports } = useAirportMarkers();
   const [query, setQuery] = useState("");
   const [isEnterWaiting, setIsEnterWaiting] = useState(false);
+  const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [isExpanded, setIsExpanded] = useState(false);
+  const isOpenedByMap = useRef(false);
+  const [map, setMap] = useState<L.Map | null>(null);
+  const [frame, setFrame] = useState<HTMLElement | null>(null);
+  useMapTurnGestures(map, frame);
   const [layers, setLayers] = useState<MapLayer[]>(DEFAULT_LAYERS);
   const [inView, setInView] = useState<AirportMarker[]>(NO_AIRPORTS);
 
@@ -62,8 +73,11 @@ export function AirportMapPage({ code }: Props) {
   const bounds = useMemo(() => (place ? airportBounds(place.airport, place.records) : null), [place]);
 
   const isSearching = query.trim() !== "";
-  const listed = isSearching ? searchAirports(known, query) : inView;
-  const showsList = open === null || isSearching;
+  const isSearchScreen = isSearchOpen && !isWide;
+  /** The map reports what is in view only while no airport is open. */
+  const unsearched = open === null ? inView : known;
+  const listed = isSearching ? searchAirports(known, query) : unsearched;
+  const showsList = open === null || isSearching || isSearchScreen;
   const flagshipCount = groupByQuality(listed).flagship.length;
 
   usePageTitle(open === null ? (code === null ? SITE_HEADLINE : null) : airportTitle(open));
@@ -72,22 +86,32 @@ export function AirportMapPage({ code }: Props) {
     if (airports === null || code === null) return;
     if (open === null) {
       setQuery(code);
-      setIsExpanded(true);
+      setIsSearchOpen(true);
       navigate("/", { replace: true });
     } else if (open.icaoCode !== code) {
       navigate(`/${open.icaoCode}`, { replace: true });
     }
   }, [airports, code, open, navigate]);
 
-  // biome-ignore lint/correctness/useExhaustiveDependencies: opening an airport ends the search that found it
+  // biome-ignore lint/correctness/useExhaustiveDependencies: going to an airport ends the search, even to the open one
   useEffect(() => {
     if (open === null) return;
     setQuery("");
-    setIsExpanded(false);
+    setIsSearchOpen(false);
+  }, [open?.id, visit]);
+
+  /** The sheet unfolds for an airport someone picked. One the map came upon leaves the map its room. */
+  // biome-ignore lint/correctness/useExhaustiveDependencies: a sheet folded by hand stays folded until the airport changes
+  useEffect(() => {
+    setIsExpanded(open !== null && !isOpenedByMap.current);
+    isOpenedByMap.current = false;
   }, [open?.id]);
 
   const followMap = useCallback(
-    (airport: AirportMarker | null) => navigate(airport === null ? "/" : `/${airport.icaoCode}`, { replace: true }),
+    (airport: AirportMarker | null) => {
+      isOpenedByMap.current = airport !== null;
+      navigate(airport === null ? "/" : `/${airport.icaoCode}`, { replace: true });
+    },
     [navigate],
   );
 
@@ -118,7 +142,7 @@ export function AirportMapPage({ code }: Props) {
   const status =
     airports !== null && showsList && listed.length > 0 ? (
       <>
-        <b className="font-semibold text-gray-900 dark:text-white">{countAirports(listed.length)}</b>
+        <b className="font-bold text-gray-900 dark:text-white">{countAirports(listed.length)}</b>
         {isSearching ? " found, " : " in view, "}
         {flagshipCount} flagship
       </>
@@ -129,15 +153,17 @@ export function AirportMapPage({ code }: Props) {
       query={query}
       onQueryChange={changeQuery}
       onQuerySubmit={openBestMatch}
-      isExpanded={isExpanded}
-      onExpandedChange={setIsExpanded}
+      isSearchOpen={isSearchOpen}
+      onSearchOpenChange={setIsSearchOpen}
       status={status}
     />
   );
+  const mustShowBody = showsList ? haveAirportsFailed : hasFailed;
 
   return (
-    <main className="airport-chart relative h-dvh w-full overflow-hidden bg-gray-100 dark:bg-gray-950">
+    <main ref={setFrame} className="airport-chart relative h-app w-full overflow-hidden bg-gray-100 dark:bg-gray-950">
       <MapContainer
+        ref={setMap}
         center={START_CENTER}
         zoom={START_ZOOM}
         zoomSnap={0}
@@ -163,17 +189,22 @@ export function AirportMapPage({ code }: Props) {
         ) : (
           <AirportZoomStages bounds={NO_BOUNDS} />
         )}
-        <ZoomControl />
       </MapContainer>
+      <ZoomControl map={map} />
       <MapActions />
       <MapCredits />
       {showsList && <h1 className="sr-only">{SITE_HEADING}</h1>}
-      <AirportPanel fillsHeight={showsList}>
-        {open === null ? header : <div className="hidden md:block">{header}</div>}
+      <AirportPanel
+        header={header}
+        summary={showsList ? <ListSummary status={status ?? "Airports"} /> : <AirportSummary airport={open} />}
+        controls={<SheetControls map={map} />}
+        fillsHeight={showsList}
+        isExpanded={isExpanded || mustShowBody}
+        onExpandedChange={setIsExpanded}
+        isSearchOpen={isSearchScreen}
+      >
         {showsList ? (
-          <div
-            className={`min-h-0 flex-1 overflow-y-auto overscroll-contain px-2 pb-3 ${isExpanded ? "" : "hidden md:block"}`}
-          >
+          <div className="px-2 pb-3">
             <AirportListBody
               airports={airports === null ? null : listed}
               query={query}
@@ -182,10 +213,7 @@ export function AirportMapPage({ code }: Props) {
             />
           </div>
         ) : (
-          <AirportDetails
-            airport={open}
-            notice={drawing !== null && drawing.chart.taxiways.length === 0 ? WITHOUT_TAXIWAYS : null}
-          >
+          <AirportDetails notice={drawing !== null && drawing.chart.taxiways.length === 0 ? WITHOUT_TAXIWAYS : null}>
             <AirportDetailsBody
               counts={drawing === null ? null : countLayers(drawing.records)}
               hasFailed={hasFailed}
@@ -196,6 +224,7 @@ export function AirportMapPage({ code }: Props) {
           </AirportDetails>
         )}
       </AirportPanel>
+      <StatusBarShade />
     </main>
   );
 }

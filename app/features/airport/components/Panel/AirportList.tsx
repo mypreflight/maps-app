@@ -15,7 +15,7 @@ function AirportGroup({ title, isFlagship, airports }: GroupProps) {
 
   return (
     <section>
-      <h2 className="flex items-center gap-2 px-2 pt-3.5 pb-1.5 text-xs font-semibold text-gray-700 dark:text-gray-300">
+      <h2 className="flex items-center gap-2 px-2 pt-3.5 pb-1.5 text-xs font-bold text-gray-700 dark:text-gray-300">
         <span
           aria-hidden
           className={twMerge(

@@ -99,3 +99,92 @@ export const TerminalBuilding: Story = {
     await waitFor(() => expect(buildings()).toHaveLength(0));
   },
 };
+
+const PHONE = { viewport: { value: "iphone14" } };
+
+/** On a phone the search takes the whole screen, and Cancel brings the map back. */
+export const PhoneSearch: Story = {
+  globals: PHONE,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.type(await canvas.findByLabelText("Search airports"), "gda");
+    await expect(await canvas.findByRole("link", { name: /EPGD/ })).toBeVisible();
+    await userEvent.click(canvas.getByRole("button", { name: "Cancel" }));
+    await waitFor(() => expect(canvas.queryByRole("link", { name: /EPGD/ })).toBeNull());
+    await expect(canvas.getByLabelText("Search airports")).toHaveValue("");
+  },
+};
+
+/** On a phone the sheet unfolds for an airport someone picks, and a tap on its handle folds it. */
+export const PhoneSheet: Story = {
+  globals: PHONE,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await waitFor(() => expect(canvas.queryByText("Loading the airports")).toBeNull());
+    await userEvent.type(canvas.getByLabelText("Search airports"), "waw{Enter}");
+    await expect(await canvas.findByRole("checkbox", { name: /Stands/ })).toBeVisible();
+    await userEvent.click(canvas.getByRole("button", { name: "Fold the sheet" }));
+    await waitFor(() => expect(canvas.queryByRole("checkbox", { name: /Stands/ })).toBeNull());
+    await expect(canvas.getByRole("heading", { name: "Warsaw Chopin" })).toBeVisible();
+    await userEvent.click(canvas.getByRole("button", { name: "Unfold the sheet" }));
+    await expect(await canvas.findByRole("checkbox", { name: /Stands/ })).toBeVisible();
+  },
+};
+
+const LAPTOP = { viewport: { value: "laptop" } };
+
+/** Dragging sideways with Ctrl held turns the map, and the compass turns it back. */
+export const TurnedWithCtrl: Story = {
+  globals: LAPTOP,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await waitFor(() => expect(canvas.queryByText("Loading the airports")).toBeNull());
+    const map = canvasElement.querySelector<HTMLElement>(".leaflet-container");
+    if (map === null) throw new Error("The map isn't there");
+    const turn = () => map.style.getPropertyValue("--map-turn");
+    const mouse = { bubbles: true, cancelable: true, clientY: 300 };
+
+    map.dispatchEvent(new MouseEvent("mousedown", { ...mouse, clientX: 600, ctrlKey: true }));
+    window.dispatchEvent(new MouseEvent("mousemove", { ...mouse, clientX: 700 }));
+    window.dispatchEvent(new MouseEvent("mouseup", { ...mouse, clientX: 700 }));
+    await expect(turn()).toBe("50deg");
+    await expect(map.offsetWidth).toBeGreaterThan(canvasElement.offsetWidth);
+
+    await userEvent.click(await canvas.findByRole("button", { name: "Turn north up" }));
+    await waitFor(() => expect(turn()).toBe("0deg"));
+    await expect(canvas.queryByRole("button", { name: "Turn north up" })).toBeNull();
+    await expect(map.offsetWidth).toBe(canvasElement.querySelector("main")?.clientWidth);
+  },
+};
+
+function twoFingers(target: Element, type: string, degrees: number | null) {
+  const at = (identifier: number, angle: number) => {
+    const radians = (angle * Math.PI) / 180;
+    const [clientX, clientY] = [195 + 90 * Math.cos(radians), 380 + 90 * Math.sin(radians)];
+    return new Touch({ identifier, target, clientX, clientY });
+  };
+  const touches = degrees === null ? [] : [at(0, degrees), at(1, degrees + 180)];
+  target.dispatchEvent(new TouchEvent(type, { bubbles: true, cancelable: true, touches }));
+}
+
+/** Two fingers turn the map once they have twisted far enough that it isn't just a pinch. */
+export const TurnedWithTwoFingers: Story = {
+  globals: PHONE,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await waitFor(() => expect(canvas.queryByText("Loading the airports")).toBeNull());
+    const map = canvasElement.querySelector<HTMLElement>(".leaflet-container");
+    if (map === null) throw new Error("The map isn't there");
+    const twist = (to: number) => {
+      twoFingers(map, "touchstart", 0);
+      for (let degrees = 5; degrees <= to; degrees += 5) twoFingers(map, "touchmove", degrees);
+      twoFingers(map, "touchend", null);
+    };
+
+    twist(10);
+    await expect(canvas.queryByRole("button", { name: "Turn north up" })).toBeNull();
+    twist(60);
+    await waitFor(() => expect(canvas.getByRole("button", { name: "Turn north up" })).toBeVisible());
+    await expect(Number.parseFloat(map.style.getPropertyValue("--map-turn"))).toBeCloseTo(45);
+  },
+};

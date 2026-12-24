@@ -71,3 +71,27 @@
     animation-duration: 1ms;
   }
 }
+
+/* The name of the site straight on the map, readable over whatever is drawn under it, dark taxiway signs included. */
+.map-wordmark {
+  --halo: #fff;
+  text-shadow:
+    1.5px 0 0 var(--halo),
+    -1.5px 0 0 var(--halo),
+    0 1.5px 0 var(--halo),
+    0 -1.5px 0 var(--halo),
+    1px 1px 0 var(--halo),
+    -1px 1px 0 var(--halo),
+    1px -1px 0 var(--halo),
+    -1px -1px 0 var(--halo),
+    0 0 4px var(--halo),
+    0 0 8px var(--halo);
+}
+.dark .map-wordmark {
+  --halo: #0b0e14;
+}
+@media (width >= 48rem) {
+  .map-wordmark {
+    text-shadow: none;
+  }
+}

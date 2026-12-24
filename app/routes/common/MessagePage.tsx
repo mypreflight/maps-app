@@ -12,7 +12,7 @@ type Props = {
 export function MessagePage({ title, message, children }: Props) {
   return (
     <RunwayScene>
-      <section className="absolute inset-x-2 bottom-2 flex flex-col items-start gap-3 rounded-xl border border-gray-200 bg-white p-5 md:inset-x-auto md:bottom-12 md:left-12 md:w-96 dark:border-gray-700 dark:bg-gray-900">
+      <section className="absolute inset-x-2 bottom-[calc(var(--safe-bottom)+0.5rem)] flex flex-col items-start gap-3 rounded-xl border border-gray-200 bg-white p-5 md:inset-x-auto md:bottom-12 md:left-12 md:w-96 dark:border-gray-700 dark:bg-gray-900">
         <MapsLogo />
         <h1 className="mt-3 text-2xl font-bold text-gray-900 dark:text-white">{title}</h1>
         <p className="text-sm text-gray-700 dark:text-gray-300">{message}</p>
