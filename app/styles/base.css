@@ -4,11 +4,14 @@
   --safe-bottom: env(safe-area-inset-bottom, 0px);
 }
 
-/* On a home screen there is no browser bar to come and go, and iOS leaves the status bar out of dvh. */
+/*
+ * On a home screen iOS gets one of the two heights wrong by a status bar: vh is too tall where the page starts under the
+ * status bar, and dvh too short where an older icon still has the page start behind it.
+ */
 @utility h-app {
   height: 100dvh;
   @media (display-mode: standalone) {
-    height: 100vh;
+    height: min(100vh, 100dvh + var(--safe-top));
   }
 }
 
