@@ -20,6 +20,7 @@ MyPreflight Maps, at https://maps.mypreflight.io: one full-screen map of airport
 - **Commands:** `npm run dev` (port 5180), `lint`, `lint:fix`, `typecheck`, `build`, `storybook`, `test:storybook`. CI runs lint, typecheck, both builds and the story tests. There are no unit tests: a new component or rule ships with a story that checks it.
 - **Versions:** title every PR as a Conventional Commit and never edit `version` in `package.json`. The `version` check sets it.
 - **Deploy:** merging to `main` tags the version and deploys to GitHub Pages. `release.yaml` also builds and deploys every night without a new version, so airports added since the last release get their pages. GitHub stops the nightly run after 60 days without a commit; it is switched on again under Actions.
+- **Visits** are counted with Cloudflare Web Analytics (`VisitorCounter`): pages, referrers and countries, without cookies, so there is no consent banner. The script follows the address by itself, airports opened by zooming included. The token comes from the repository variable `VITE_CLOUDFLARE_ANALYTICS_TOKEN` in the release build only, so local runs and CI count nothing. Anything that adds cookies, stores something in the browser or identifies a visitor needs consent first, and a change to the privacy policy in `mypreflight/landing`.
 
 ## The renderer is a copy
 

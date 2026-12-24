@@ -8,6 +8,7 @@ import { appleSplashScreenLinks } from "~/shared/pwa/appleSplashScreens";
 import { ThemeColorSync } from "~/shared/pwa/ThemeColorSync";
 import { UpdatePrompt } from "~/shared/pwa/UpdatePrompt";
 import { useReloadIntoNewerBuild } from "~/shared/pwa/useReloadIntoNewerBuild";
+import { VisitorCounter } from "~/shared/ui/VisitorCounter";
 import theme from "~/styles/theme";
 import type { Route } from "./+types/root";
 import stylesheet from "./styles/index.css?url";
@@ -68,6 +69,7 @@ export function Layout({ children }: LayoutProps) {
       <body>
         {children}
         <Scripts />
+        <VisitorCounter />
       </body>
     </html>
   );
