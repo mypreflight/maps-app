@@ -1,6 +1,6 @@
 {
   "name": "maps-app",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "private": true,
   "homepage": "https://maps.mypreflight.io",
   "author": "Oskar Barcz",
@@ -8,7 +8,7 @@
   "description": "MyPreflight Maps: airport ground maps for flight simulation, drawn on MyPreflight Map.",
   "type": "module",
   "scripts": {
-    "build": "react-router build",
+    "build": "react-router build && node bin/finish_pages.mjs",
     "dev": "react-router dev",
     "typecheck": "react-router typegen && tsc --build --noEmit",
     "lint": "biome check",

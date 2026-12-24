@@ -1,8 +1,12 @@
 import { useEffect } from "react";
-import { PAGE_TITLE_SUFFIX } from "~/consts";
+import { useLocation } from "react-router";
 
-export const usePageTitle = (title: string, suffix: string = PAGE_TITLE_SUFFIX) => {
+/** Null keeps the title the page has, for as long as its own isn't known yet. */
+export const usePageTitle = (title: string | null) => {
+  const { key } = useLocation();
+
+  // biome-ignore lint/correctness/useExhaustiveDependencies: every move writes the route's own title first
   useEffect(() => {
-    document.title = title + suffix;
-  }, [title, suffix]);
+    if (title !== null) document.title = title;
+  }, [title, key]);
 };

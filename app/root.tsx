@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { isRouteErrorResponse, Link, Links, Meta, Outlet, Scripts } from "react-router";
 import { SITE_DESCRIPTION, SITE_TITLE } from "~/consts";
 import Splash from "~/routes/common/Splash";
+import { useIsRunning } from "~/shared/hooks/useIsRunning";
 import { appleSplashScreenLinks } from "~/shared/pwa/appleSplashScreens";
 import { ThemeColorSync } from "~/shared/pwa/ThemeColorSync";
 import { UpdatePrompt } from "~/shared/pwa/UpdatePrompt";
@@ -39,9 +40,6 @@ export const links: Route.LinksFunction = () => [
 export const meta: Route.MetaFunction = () => [
   { title: SITE_TITLE },
   { name: "description", content: SITE_DESCRIPTION },
-  { property: "og:title", content: SITE_TITLE },
-  { property: "og:description", content: SITE_DESCRIPTION },
-  { property: "og:type", content: "website" },
 ];
 
 type LayoutProps = {
@@ -52,7 +50,6 @@ export function Layout({ children }: LayoutProps) {
   return (
     <html lang="en" suppressHydrationWarning>
       <head>
-        <script type="text/javascript" src="/ghspa.js"></script>
         <script type="text/javascript" src="/sw-recovery.js"></script>
         <ThemeModeScript />
         <meta charSet="utf-8" />
@@ -81,10 +78,16 @@ export function HydrateFallback() {
 }
 
 export default function App() {
+  const isRunning = useIsRunning();
+
   return (
     <ThemeProvider theme={theme()}>
-      <ThemeColorSync />
-      <UpdatePrompt />
+      {isRunning && (
+        <>
+          <ThemeColorSync />
+          <UpdatePrompt />
+        </>
+      )}
       <Outlet />
     </ThemeProvider>
   );

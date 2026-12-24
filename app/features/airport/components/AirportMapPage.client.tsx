@@ -2,7 +2,7 @@ import L from "leaflet";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { MapContainer } from "react-leaflet";
 import { useNavigate } from "react-router";
-import { SITE_TITLE } from "~/consts";
+import { SITE_HEADING, SITE_HEADLINE } from "~/consts";
 import { AirportLayer } from "~/features/airport/components/Map/AirportLayer";
 import { AirportMarkers } from "~/features/airport/components/Map/AirportMarkers";
 import { MapActions } from "~/features/airport/components/Map/MapActions";
@@ -26,6 +26,7 @@ import {
 } from "~/features/airport/model/calculation/airportSearch.calculation";
 import { countLayers } from "~/features/airport/model/calculation/layerCounts.calculation";
 import { DEFAULT_LAYERS, type MapLayer } from "~/features/airport/model/mapLayer.model";
+import { airportTitle } from "~/features/airport/model/mapper/airportHead.mapper";
 import { countAirports } from "~/features/airport/model/mapper/airportText.mapper";
 import { AirportZoomStages } from "~/features/airport-map/components/AirportZoomStages";
 import { ChartMovement } from "~/features/airport-map/components/ChartMovement";
@@ -65,7 +66,7 @@ export function AirportMapPage({ code }: Props) {
   const showsList = open === null || isSearching;
   const flagshipCount = groupByQuality(listed).flagship.length;
 
-  usePageTitle(open === null ? SITE_TITLE : `${open.icaoCode} ${open.name}`, open === null ? "" : undefined);
+  usePageTitle(open === null ? (code === null ? SITE_HEADLINE : null) : airportTitle(open));
 
   useEffect(() => {
     if (airports === null || code === null) return;
@@ -166,6 +167,7 @@ export function AirportMapPage({ code }: Props) {
       </MapContainer>
       <MapActions />
       <MapCredits />
+      {showsList && <h1 className="sr-only">{SITE_HEADING}</h1>}
       <AirportPanel fillsHeight={showsList}>
         {open === null ? header : <div className="hidden md:block">{header}</div>}
         {showsList ? (

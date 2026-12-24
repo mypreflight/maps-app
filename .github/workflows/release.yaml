@@ -3,6 +3,9 @@ name: "release"
 on:
   push:
     branches: [ "main" ]
+  # Builds the site again, so airports added since the last release get their pages.
+  schedule:
+    - cron: "20 3 * * *"
 
 permissions:
   contents: write
@@ -42,6 +45,7 @@ jobs:
           path: ./build/client
 
   release:
+    if: github.event_name == 'push'
     runs-on: "ubuntu-24.04"
     environment: tag
     steps:

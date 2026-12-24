@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useLocation } from "react-router";
 import { expect, userEvent, waitFor, within } from "storybook/test";
-import { AirportMapPage } from "~/features/airport/components/AirportMapPage";
+import { AirportMapPage } from "~/features/airport/components/AirportMapPage.client";
 import { type HeldAnswer, serveAirports } from "./support/airports";
 
 function RoutedPage() {

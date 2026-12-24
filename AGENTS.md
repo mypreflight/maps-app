@@ -14,12 +14,12 @@ If this file or the code contradicts the knowledge base, the knowledge base take
 
 ## What this is
 
-MyPreflight Maps, at https://maps.mypreflight.io: one full-screen map of airports, and MyPreflight Map for the one that is open. It has one route, `/:icaoCode?`, no sign-in, and writes nothing.
+MyPreflight Maps, at https://maps.mypreflight.io: one full-screen map of airports, and MyPreflight Map for the one that is open. It has one route, `/:icaoCode?`, no sign-in, and writes nothing. It is meant to be found: see Pages for search engines and link previews.
 
 - **Stack:** the web app's ([mypreflight/app](https://github.com/mypreflight/app)): React Router v8 with SSR off, React 19, Vite 8, TypeScript 7, Tailwind CSS v4, Flowbite React, Leaflet over a MapLibre basemap, Biome, Storybook. Follow that repo's `AGENTS.md` for code style, feature slices and design tokens.
 - **Commands:** `npm run dev` (port 5180), `lint`, `lint:fix`, `typecheck`, `build`, `storybook`, `test:storybook`. CI runs lint, typecheck, both builds and the story tests. There are no unit tests: a new component or rule ships with a story that checks it.
 - **Versions:** title every PR as a Conventional Commit and never edit `version` in `package.json`. The `version` check sets it.
-- **Deploy:** merging to `main` tags the version and deploys to GitHub Pages. Deep links reach the router through `public/404.html` and `public/ghspa.js`.
+- **Deploy:** merging to `main` tags the version and deploys to GitHub Pages. `release.yaml` also builds and deploys every night without a new version, so airports added since the last release get their pages. GitHub stops the nightly run after 60 days without a commit; it is switched on again under Actions.
 
 ## The renderer is a copy
 
@@ -33,6 +33,16 @@ The code that draws an airport comes from `mypreflight/app` and keeps the same p
 It was copied from app 2.182.0. **Change how the map looks in the app first, then copy the files here**; a fix made only here is lost at the next copy. Differences on purpose: `MapTileLayer.tsx`, `MapAttribution.tsx`, `utilities.css` and `groundDetail.model.ts` are trimmed, `ground-detail/service.ts` holds only the public read, and each slice's `index.ts` exports the model only, so no form or Operations code comes along.
 
 What is this repo's own: `app/features/airport/` (the page, panel, markers, camera and search), `app/routes/`, `app/root.tsx`, `app/shared/api/fetchPublic.ts` and `app/styles/airport-markers.css`.
+
+## Pages for search engines and link previews
+
+The map needs a browser, but a search engine or a chat app reads only the HTML it is sent. So the build writes a real page for `/` and for every airport, by ICAO and by IATA code (`react-router.config.ts`, `prerender`).
+
+- **What a page holds:** `BuiltPage`, the panel without the map, with the airport's name, codes, runways and counts, or every airport as a link on `/`. The browser shows it until the map runs. Everything that touches `window` or Leaflet stays out of it: the map page is `AirportMapPage.client.tsx`, and what needs a browser waits for `useIsRunning`.
+- **The data is read once, during the build,** from the production API (`airportPage.server.ts`). `clientLoader` returns null, so moving between airports asks for no built data. A build that can't read the airports fails, because deploying it would take every airport's page off the site.
+- **The head** comes from `airportHead.mapper.ts`: title, description, canonical address, Open Graph and X tags, and schema.org data. The canonical is always the ICAO address, so the IATA page counts as the same one. `usePageTitle` writes the title once the map runs, with the same words.
+- **`bin/finish_pages.mjs` runs after the build.** It turns `EPWA/index.html` into `EPWA.html`, because GitHub Pages redirects `/EPWA` to `/EPWA/` for a folder. It writes `sitemap.xml` from the canonical addresses, and copies React Router's fallback page to `404.html`, which opens the site on any other address, such as `/epwa` or an airport added today. The service worker serves the same fallback page.
+- **To check a change here, read the built HTML**, not the running site: `npm run build`, then look in `build/client/EPWA.html`. Lint, types and stories don't cover it.
 
 ## How it works
 
