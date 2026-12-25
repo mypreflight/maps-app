@@ -223,6 +223,8 @@
   opacity: 1;
   visibility: visible;
 }
+/* Each on a layer of its own, or the browser paints every label and its halo again on every frame of a drag. */
 .airport-globe .airport-marker {
   --chart-airport-name-shown: 0;
+  will-change: transform;
 }
