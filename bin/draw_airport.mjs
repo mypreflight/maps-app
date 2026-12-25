@@ -14,12 +14,14 @@ export const colours = {
 
 const metresPerDegree = 111_320;
 /** Runways and taxiways are drawn wider than they are, so the airport still reads on a phone. */
-const narrowest = { runway: 9, taxiway: 2.4 };
-const widening = { runway: 1.9, taxiway: 1.15 };
+const narrowest = { runway: 13, taxiway: 3.4 };
+const widening = { runway: 2.2, taxiway: 1.3 };
 const taxiwayWidth = 23;
 /** The widest paved runway. Grass strips are wider, and would cover the airport. */
 const widestRunway = 60;
-const badge = { height: 28, padding: 9, font: 18, gap: 6 };
+/** A chat shows the picture at a third of its size, so runway numbers are as large as the airport has room for. */
+const badges = [31, 28, 25, 22].map((font) => ({ font, height: Math.round(font * 1.48), padding: Math.round(font * 0.42) }));
+const badgeGap = 8;
 
 const round = (value) => Math.round(value * 10) / 10;
 
@@ -79,8 +81,8 @@ function lineOf(points, place) {
 }
 
 /** The four corners of a runway number, with a little room around it. */
-function cornersOf({ x, y, width, angle }) {
-  const [across, along] = [width / 2 + 2, badge.height / 2 + 2];
+function cornersOf({ x, y, width, height, angle }) {
+  const [across, along] = [width / 2 + 2, height / 2 + 2];
   const [cos, sin] = [Math.cos(angle), Math.sin(angle)];
   return [[-across, -along], [across, -along], [across, along], [-across, along]].map(([a, b]) => [
     x + a * cos - b * sin,
@@ -97,9 +99,13 @@ function overlaps(one, other) {
   });
 }
 
-/** The runway numbers, moved a little outwards or onto their runway where they would cover another. */
-function placeBadges(strips, place) {
+/**
+ * The runway numbers in one size, moved a little outwards or onto their runway where they would cover another.
+ * `misplaced` counts those that lie on their runway or found no room.
+ */
+function placeBadges(strips, place, { font, height, padding }) {
   const placed = [];
+  let misplaced = 0;
   for (const { ends } of strips) {
     const points = ends.map(({ at }) => place(at));
     for (const [index, { designator }] of ends.entries()) {
@@ -109,15 +115,25 @@ function placeBadges(strips, place) {
       const [dx, dy] = [(end[0] - other[0]) / length, (end[1] - other[1]) / length];
       const turn = Math.atan2(dy, dx) - Math.PI / 2;
       const angle = Math.cos(turn) < -0.001 ? turn + Math.PI : turn;
-      const width = designator.length * badge.font * 0.6 + badge.padding * 2;
-      const beside = badge.height / 2 + badge.gap;
-      const spots = [beside, beside + badge.height * 0.6, -badge.height * 0.6, -badge.height * 1.4, -badge.height * 2.2]
-        .map((distance) => ({ designator, x: end[0] + dx * distance, y: end[1] + dy * distance, width, angle }));
-      const free = spots.find((spot) => !placed.some((one) => overlaps(one, spot)));
-      if (free !== undefined) placed.push(free);
+      const width = designator.length * font * 0.6 + padding * 2;
+      const beside = height / 2 + badgeGap;
+      const outside = [beside, beside + height * 0.6];
+      const spots = [...outside, -height * 0.6, -height * 1.4, -height * 2.2]
+        .map((distance) => ({ designator, x: end[0] + dx * distance, y: end[1] + dy * distance, width, height, font, angle }));
+      const free = spots.findIndex((spot) => !placed.some((one) => overlaps(one, spot)));
+      if (free !== -1) placed.push(spots[free]);
+      if (free === -1 || free >= outside.length) misplaced += 1;
     }
   }
-  return placed;
+  return { placed, misplaced };
+}
+
+/** The largest numbers that all stand clear of their runways, or the smallest of those that come closest to it. */
+function fitBadges(strips, place) {
+  const tries = badges.map((size) => placeBadges(strips, place, size));
+  const fewest = Math.min(...tries.map(({ misplaced }) => misplaced));
+  const best = tries.filter(({ misplaced }) => misplaced === fewest);
+  return (fewest === 0 ? best[0] : best.at(-1)).placed;
 }
 
 /** The airport as one flat drawing, in the shapes and colours of the splash. */
@@ -138,9 +154,9 @@ export function drawAirport({ airport, runways, terminals, ground }, box, colour
     const paint = `stroke="${colour.paint}" stroke-width="${round(Math.max(width * 0.09, 1))}" stroke-dasharray="${round(width * 0.9)} ${round(width * 0.7)}"`;
     return [`<path d="${d}" stroke="${colour.runway}" stroke-width="${round(width)}"/>`, `<path d="${d}" ${paint}/>`];
   });
-  const badges = placeBadges(strips, place).map(
-    ({ designator, x, y, width, angle }) =>
-      `<g transform="translate(${round(x)} ${round(y)}) rotate(${round((angle * 180) / Math.PI)})"><rect x="${round(-width / 2)}" y="${-badge.height / 2}" width="${round(width)}" height="${badge.height}" rx="${badge.height / 2}" fill="${colour.badge}" stroke="${colour.paint}" stroke-width="2.5"/><text y="${badge.font * 0.36}" text-anchor="middle" font-family="Roboto Mono, monospace" font-weight="700" font-size="${badge.font}" fill="${colour.paint}">${designator}</text></g>`,
+  const numbers = fitBadges(strips, place).map(
+    ({ designator, x, y, width, height, font, angle }) =>
+      `<g transform="translate(${round(x)} ${round(y)}) rotate(${round((angle * 180) / Math.PI)})"><rect x="${round(-width / 2)}" y="${-height / 2}" width="${round(width)}" height="${height}" rx="${height / 2}" fill="${colour.badge}" stroke="${colour.paint}" stroke-width="3.5"/><text y="${round(font * 0.36)}" text-anchor="middle" font-family="Roboto Mono, monospace" font-weight="700" font-size="${font}" fill="${colour.paint}">${designator}</text></g>`,
   );
 
   return [
@@ -149,6 +165,6 @@ export function drawAirport({ airport, runways, terminals, ground }, box, colour
     `<path d="${taxiways.join("")}" fill="none" stroke="${colour.taxiway}" stroke-width="${round(Math.max(taxiwayWidth * scale * widening.taxiway, narrowest.taxiway))}" stroke-linecap="round" stroke-linejoin="round"/>`,
     `<path d="${area(terminalShapes)}" fill="${colour.terminal}"/>`,
     `<g fill="none">${lines.map(([strip]) => strip).join("")}${lines.map(([, paint]) => paint).join("")}</g>`,
-    ...badges,
+    ...numbers,
   ].join("");
 }
