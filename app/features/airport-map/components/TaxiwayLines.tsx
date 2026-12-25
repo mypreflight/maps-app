@@ -9,6 +9,7 @@ import {
   labelsWithRoom,
   placeTaxiwayLabels,
   type ReservedName,
+  type TaxiwayLabel,
 } from "~/features/airport-map/model/calculation/taxiwayLabels.calculation";
 import {
   type PlateText,
@@ -45,6 +46,8 @@ const MAJOR_TAXIWAY_M = 400;
 const STOP_NAME_ZOOM_THRESHOLD = 16;
 const LIMITS_ZOOM_THRESHOLD = 16;
 
+const NO_PLATES: TaxiwayLabel[] = [];
+
 const LINE_COLORS: TaxiwayColor[] = ["yellow", "green", "red", "orange", "blue"];
 
 function plateIcon({ ref, limit }: PlateText, color: TaxiwayColor, active: boolean) {
@@ -78,9 +81,13 @@ export function TaxiwayLines({ taxiways, pavement, holdingPoints, runways, reser
   const scale = metersPerPixel(taxiways[0].path[0][0], zoom);
   const hasLimits = zoom >= LIMITS_ZOOM_THRESHOLD;
   const lettered = useMemo(() => (hasLimits ? withWingspanLimits(taxiways) : taxiways), [hasLimits, taxiways]);
+  const hasPlates = zoom >= NAMES_ZOOM_THRESHOLD || selectedRef !== null;
   const plates = useMemo(
-    () => placeTaxiwayLabels(lettered, holdingPoints, runways, zoom, scale, zoom >= STOP_NAME_ZOOM_THRESHOLD, reserved),
-    [lettered, holdingPoints, runways, reserved, scale, zoom],
+    () =>
+      hasPlates
+        ? placeTaxiwayLabels(lettered, holdingPoints, runways, zoom, scale, zoom >= STOP_NAME_ZOOM_THRESHOLD, reserved)
+        : NO_PLATES,
+    [hasPlates, lettered, holdingPoints, runways, reserved, scale, zoom],
   );
   const roomyPlates = useMemo(
     () =>
