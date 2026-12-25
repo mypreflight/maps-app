@@ -61,6 +61,7 @@ export function AirportMapPage({ code }: Props) {
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [isExpanded, setIsExpanded] = useState(false);
   const isOpenedByMap = useRef(false);
+  const searchInput = useRef<HTMLInputElement>(null);
   const [map, setMap] = useState<L.Map | null>(null);
   const [frame, setFrame] = useState<HTMLElement | null>(null);
   useMapTurnGestures(map, frame);
@@ -139,6 +140,11 @@ export function AirportMapPage({ code }: Props) {
     setIsEnterWaiting(false);
   };
 
+  const clearSearch = () => {
+    changeQuery("");
+    searchInput.current?.focus();
+  };
+
   const status =
     airports !== null && showsList && listed.length > 0 ? (
       <>
@@ -150,9 +156,11 @@ export function AirportMapPage({ code }: Props) {
 
   const header = (
     <PanelHeader
+      inputRef={searchInput}
       query={query}
       onQueryChange={changeQuery}
       onQuerySubmit={openBestMatch}
+      onClear={clearSearch}
       isSearchOpen={isSearchOpen}
       onSearchOpenChange={setIsSearchOpen}
       status={status}
@@ -207,9 +215,11 @@ export function AirportMapPage({ code }: Props) {
           <div className="px-2 pb-3">
             <AirportListBody
               airports={airports === null ? null : listed}
+              known={known}
               query={query}
               hasFailed={haveAirportsFailed}
               onRetry={retryAirports}
+              onClear={clearSearch}
             />
           </div>
         ) : (
