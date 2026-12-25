@@ -9,8 +9,8 @@ import type { AirportMarker } from "~/features/airport/model/airport.model";
 import { DIAMOND_IMAGE, diamondImage, globeStyle } from "~/features/airport/model/mapper/globeStyle.mapper";
 import { GLOBE_START } from "~/features/airport/model/mapView.model";
 import { minimumGlobeZoom, zoomShowingSilhouette } from "~/shared/lib/globeCamera";
+import { glideGlobeZoom } from "~/shared/lib/globeWheelZoom";
 import { type BasemapStyles, loadBasemapStyles } from "~/shared/lib/versatilesBasemap";
-import { TRACKPAD_ZOOM_RATE, WHEEL_ZOOM_RATE } from "~/shared/lib/wheelZoom";
 
 type Props = {
   map: L.Map;
@@ -41,8 +41,6 @@ function createGlobe(container: HTMLElement): GlMap {
   globe.touchZoomRotate.disableRotation();
   globe.touchPitch.disable();
   globe.keyboard.disableRotation();
-  globe.scrollZoom.setWheelZoomRate(WHEEL_ZOOM_RATE);
-  globe.scrollZoom.setZoomRate(TRACKPAD_ZOOM_RATE);
   return globe;
 }
 
@@ -91,6 +89,10 @@ export function AirportGlobe({ map, airports, isFirstView, onOpen, onShownChange
       created?.remove();
     };
   }, [onFail]);
+
+  useEffect(() => {
+    if (globe !== null) return glideGlobeZoom(globe);
+  }, [globe]);
 
   useEffect(() => {
     if (globe !== null && styles !== null) globe.setStyle(globeStyle(styles, theme, airports));

@@ -1,5 +1,5 @@
 import L from "leaflet";
-import { useMemo, useState } from "react";
+import { useDeferredValue, useMemo, useState } from "react";
 import { Marker, useMap, useMapEvents } from "react-leaflet";
 import { useViewBounds } from "~/features/airport-map/hooks/useViewBounds";
 import {
@@ -40,9 +40,10 @@ export function StandNames({ names, gates, aprons, terminals, onSelect, fromZoom
   const view = useViewBounds();
   const [zoom, setZoom] = useState(map.getZoom());
   useMapEvents({ zoomend: () => setZoom(map.getZoom()) });
+  const namesZoom = useDeferredValue(zoom);
   const shown = useMemo(() => {
-    if (zoom < fromZoom || names.length === 0) return [];
-    const scale = metersPerPixel(names[0].position[0], zoom);
+    if (namesZoom < fromZoom || names.length === 0) return [];
+    const scale = metersPerPixel(names[0].position[0], namesZoom);
     const terminalPlaces = terminalNamesWithRoom(terminals, gatesWithRoom(gates, scale), names, scale).map(
       (terminal) => ({ ...terminal, alternatives: [] }),
     );
@@ -50,7 +51,7 @@ export function StandNames({ names, gates, aprons, terminals, onSelect, fromZoom
       ...stand,
       icon: nameIcon(stand.name),
     }));
-  }, [names, gates, aprons, terminals, zoom, fromZoom]);
+  }, [names, gates, aprons, terminals, namesZoom, fromZoom]);
 
   return (
     <>
