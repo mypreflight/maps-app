@@ -15,7 +15,7 @@ type Props = {
 export function AirportDetailsBody({ counts, hasFailed, layers, onLayersChange, onRetry }: Props) {
   if (hasFailed) {
     return (
-      <div className="py-2 md:py-0">
+      <div className="py-2 md:pt-0">
         <LoadFailure message="The map didn’t load. Check your connection and try again." onRetry={onRetry} />
       </div>
     );
@@ -23,7 +23,7 @@ export function AirportDetailsBody({ counts, hasFailed, layers, onLayersChange, 
 
   if (counts === null) {
     return (
-      <div className="py-2 md:py-0">
+      <div className="flex min-h-19 items-center">
         <LoadingLine>Drawing the airport</LoadingLine>
       </div>
     );

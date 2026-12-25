@@ -1,4 +1,4 @@
-import { LuChevronLeft, LuX } from "react-icons/lu";
+import { LuX } from "react-icons/lu";
 import { Link } from "react-router";
 import type { AirportMarker } from "~/features/airport/model/airport.model";
 import { airportPlace } from "~/features/airport/model/mapper/airportText.mapper";
@@ -9,32 +9,25 @@ type Props = {
 
 export function AirportSummary({ airport }: Props) {
   return (
-    <div className="flex flex-col gap-2 px-4 pb-3 md:gap-3.5 md:pt-3 md:pb-0">
+    <div className="flex items-start gap-3 px-4 pb-3 md:px-4.5 md:pt-4.5 md:pb-4">
+      <div className="min-w-0 flex-1">
+        <h1 className="text-[1.375rem]/7 font-bold text-gray-900 dark:text-white">{airport.name}</h1>
+        <div className="mt-0.5 flex flex-wrap gap-x-2.5 text-[0.9375rem]/5 text-gray-500 dark:text-gray-400">
+          <p className="font-mono font-medium text-gray-700 dark:text-gray-200">
+            {airport.icaoCode} · {airport.iataCode}
+          </p>
+          <p>{airportPlace(airport)}</p>
+        </div>
+      </div>
       <Link
         to="/"
-        className="-ml-1 hidden min-h-7 items-center gap-1 self-start rounded text-sm text-indigo-600 hover:text-indigo-700 focus-visible:outline-2 focus-visible:outline-indigo-500 md:inline-flex pointer-coarse:min-h-11 dark:text-indigo-400 dark:hover:text-indigo-300"
+        aria-label="Close the airport"
+        className="group -mt-1.5 -mr-1.5 flex size-11 shrink-0 items-center justify-center rounded-full text-gray-600 transition-transform active:scale-90 focus-visible:outline-2 focus-visible:outline-indigo-500 motion-reduce:transition-none dark:text-gray-300"
       >
-        <LuChevronLeft aria-hidden className="size-4" />
-        All airports
+        <span className="flex size-8 items-center justify-center rounded-full bg-gray-100 group-hover:bg-gray-200 dark:bg-gray-800 dark:group-hover:bg-gray-700">
+          <LuX aria-hidden className="size-4.5 stroke-[2.4]" />
+        </span>
       </Link>
-      <div className="flex items-start gap-3">
-        <div className="min-w-0 flex-1">
-          <h1 className="text-lg/6 font-semibold text-gray-900 dark:text-white">{airport.name}</h1>
-          <div className="mt-0.5 flex flex-wrap gap-x-2 gap-y-1 text-sm text-gray-700 md:flex-col dark:text-gray-200">
-            <p className="order-2 md:order-1">{airportPlace(airport)}</p>
-            <p className="order-1 font-mono font-medium md:order-2">
-              {airport.icaoCode} · {airport.iataCode}
-            </p>
-          </div>
-        </div>
-        <Link
-          to="/"
-          aria-label="Back to all airports"
-          className="flex size-11 shrink-0 items-center justify-center rounded-lg bg-gray-100 text-gray-600 transition-transform active:scale-90 focus-visible:outline-2 focus-visible:outline-indigo-500 motion-reduce:transition-none md:hidden dark:bg-gray-800 dark:text-gray-300"
-        >
-          <LuX aria-hidden className="size-5" />
-        </Link>
-      </div>
     </div>
   );
 }

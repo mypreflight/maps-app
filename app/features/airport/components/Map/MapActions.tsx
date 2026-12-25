@@ -1,18 +1,24 @@
-import { twMerge } from "tailwind-merge";
-import { APP_URL } from "~/consts";
+import { OpenMyPreflight } from "~/features/airport/components/Map/OpenMyPreflight";
+import { ProjectionButton } from "~/features/airport/components/Map/ProjectionButton";
+import { ROUND_BUTTON } from "~/features/airport/components/Map/roundButton";
 import { ThemeButton } from "~/features/airport/components/Map/ThemeButton";
+import type { MapProjection } from "~/features/airport/model/mapProjection.model";
 
-const ACTION =
-  "flex h-9 items-center justify-center rounded-lg border border-gray-200 bg-white text-sm font-bold text-gray-700 hover:bg-gray-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-500 pointer-coarse:h-11 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-200 dark:hover:bg-gray-800";
+type Props = {
+  /** Null while there is nothing to switch. */
+  projection: MapProjection | null;
+  onProjectionChange: (projection: MapProjection) => void;
+};
 
 /** The buttons over a wide map. On a phone they sit on the sheet. */
-export function MapActions() {
+export function MapActions({ projection, onProjectionChange }: Props) {
   return (
-    <div className="absolute top-[calc(var(--safe-top)+1rem)] right-4 z-20 hidden gap-3 md:flex">
-      <ThemeButton className={twMerge(ACTION, "w-11")} />
-      <a href={APP_URL} className={twMerge(ACTION, "px-3.5")}>
-        Open MyPreflight
-      </a>
+    <div className="absolute top-[calc(var(--safe-top)+1.25rem)] right-5 z-20 hidden gap-2.5 md:flex">
+      {projection !== null && (
+        <ProjectionButton projection={projection} onChange={onProjectionChange} className={ROUND_BUTTON} />
+      )}
+      <ThemeButton className={ROUND_BUTTON} />
+      <OpenMyPreflight />
     </div>
   );
 }

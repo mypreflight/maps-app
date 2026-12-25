@@ -15,10 +15,24 @@
   }
 }
 
+/* What a phone's bars stand on: the colour of the sheet, or of the search while that takes the whole screen. */
+html {
+  --bar-color: var(--color-white);
+}
+html.dark {
+  --bar-color: var(--color-gray-900);
+}
+html[data-searching] {
+  --bar-color: var(--color-gray-100);
+}
+html.dark[data-searching] {
+  --bar-color: var(--color-gray-950);
+}
+
 html,
 body {
-  /* A phone's browser paints this behind its bars, so it is the colour of the sheet, which seems to go on under them. */
-  @apply bg-white min-h-dvh md:bg-gray-100 dark:bg-gray-900 md:dark:bg-gray-950;
+  /* A phone's browser paints this behind its bars, so the sheet or the search seems to go on under them. */
+  @apply bg-(--bar-color) min-h-dvh md:bg-gray-100 md:dark:bg-gray-950;
   color-scheme: light;
 }
 

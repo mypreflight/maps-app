@@ -10,6 +10,9 @@ function RoutedPage() {
   return <AirportMapPage code={code === "" ? null : code} />;
 }
 
+const PROJECTION_KEY = "map-projection";
+const PATIENTLY = { timeout: 5000 };
+
 const visited: string[] = [];
 
 /** The page as a link opens it: built for its airport, and with the airports still to load. */
@@ -31,8 +34,18 @@ const meta = {
   title: "Page",
   component: RoutedPage,
   parameters: { layout: "fullscreen" },
-  beforeEach: ({ parameters }) =>
-    serveAirports(parameters.failingOnce as string[] | undefined, parameters.held as HeldAnswer | undefined),
+  /** Flat unless a story is about the globe, which is slow to draw without a graphics card, as on CI. */
+  beforeEach: ({ parameters }) => {
+    if (parameters.opensOnGlobe !== true) window.localStorage.setItem(PROJECTION_KEY, "flat");
+    const stopServing = serveAirports(
+      parameters.failingOnce as string[] | undefined,
+      parameters.held as HeldAnswer | undefined,
+    );
+    return () => {
+      stopServing();
+      window.localStorage.removeItem(PROJECTION_KEY);
+    };
+  },
 } satisfies Meta<typeof RoutedPage>;
 
 export default meta;
@@ -72,6 +85,22 @@ export const OpenByLink: Story = {
     await waitFor(() => expect(canvasElement.querySelector(".airport-map-hidden")).toBeNull());
     const shape = () => canvasElement.querySelector(".chart-buildings-layer path.terminal-polygon");
     await waitFor(() => expect(shape()?.getBoundingClientRect().width).toBeGreaterThan(20), { timeout: 10_000 });
+    await expect(visited).toEqual(["/EPWA"]);
+  },
+};
+
+/** The descent is on the flat map. The globe joins it after the landing, out of sight, for when someone zooms out. */
+export const LinkBeforeTheGlobe: Story = {
+  globals: { viewport: { value: "laptop" } },
+  parameters: { opensOnGlobe: true },
+  render: () => <LinkedPage />,
+  play: async ({ canvasElement }) => {
+    const globe = () => canvasElement.querySelector(".airport-globe");
+    const isOnItsWay = () => canvasElement.querySelector(".airport-map-descending");
+    await waitFor(() => expect(isOnItsWay()).not.toBeNull(), { timeout: 10_000 });
+    await expect(globe()).toBeNull();
+    await waitFor(() => expect(globe()).toHaveAttribute("data-shown", "false"), { timeout: 10_000 });
+    await expect(isOnItsWay()).toBeNull();
     await expect(visited).toEqual(["/EPWA"]);
   },
 };
@@ -193,7 +222,7 @@ export const PhoneSheet: Story = {
     await waitFor(() => expect(canvas.queryByText("Loading the airports")).toBeNull());
     await userEvent.type(canvas.getByLabelText("Search airports"), "waw{Enter}");
     await expect(await canvas.findByRole("checkbox", { name: /Stands/ })).toBeVisible();
-    await userEvent.click(canvas.getByRole("button", { name: "Fold the sheet" }));
+    await userEvent.click(await canvas.findByRole("button", { name: "Fold the sheet" }));
     await waitFor(() => expect(canvas.queryByRole("checkbox", { name: /Stands/ })).toBeNull());
     await expect(canvas.getByRole("heading", { name: "Warsaw Chopin" })).toBeVisible();
     await userEvent.click(canvas.getByRole("button", { name: "Unfold the sheet" }));
@@ -201,7 +230,116 @@ export const PhoneSheet: Story = {
   },
 };
 
+/** With no airport open a phone has no sheet, so the map has the whole screen. Closing an airport takes its sheet away. */
+export const PhoneWithoutSheet: Story = {
+  globals: PHONE,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const handle = () => canvas.queryByRole("button", { name: /the sheet/ });
+    await expect(handle()).toBeNull();
+    await expect(canvas.queryByRole("link", { name: "Open MyPreflight" })).toBeNull();
+    await userEvent.type(canvas.getByLabelText("Search airports"), "waw{Enter}");
+    await waitFor(() => expect(handle()).toBeVisible());
+    await userEvent.click(canvas.getByRole("link", { name: "Close the airport" }));
+    await waitFor(() => expect(handle()).toBeNull());
+    await waitFor(() => expect(canvas.queryByRole("checkbox", { name: /Stands/ })).toBeNull());
+    await expect(canvas.queryByRole("heading", { name: "Warsaw Chopin" })).toBeNull();
+  },
+};
+
+/** The map stays until something is typed, with the way to MyPreflight under the search. Touching the map ends the search. */
+export const PhoneSearchAtRest: Story = {
+  globals: PHONE,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const search = canvas.getByLabelText("Search airports");
+    await userEvent.click(search);
+    await waitFor(() => expect(canvas.getByRole("link", { name: "Open MyPreflight" })).toBeVisible());
+    await expect(canvas.queryByRole("heading", { level: 2 })).toBeNull();
+    const map = canvasElement.querySelector(".leaflet-container");
+    map?.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }));
+    await waitFor(() => expect(canvas.queryByRole("button", { name: "Cancel" })).toBeNull());
+
+    await userEvent.type(search, "gda");
+    await expect(canvas.queryByRole("link", { name: "Open MyPreflight" })).toBeNull();
+    await userEvent.click(await canvas.findByRole("link", { name: /EPGD/ }));
+    await waitFor(() => expect(canvas.queryByRole("button", { name: "Cancel" })).toBeNull());
+    await expect(search).not.toHaveFocus();
+    await userEvent.click(search);
+    await expect(await canvas.findByRole("button", { name: "Cancel" })).toBeVisible();
+  },
+};
+
+/** Airports that didn't load bring the sheet up, so a phone can try again too. */
+export const PhoneWithoutAirports: Story = {
+  globals: PHONE,
+  parameters: { failingOnce: ["marker"] },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const retry = await canvas.findByRole("button", { name: "Try again" });
+    await waitFor(() => expect(retry).toBeVisible());
+    await userEvent.click(retry);
+    await waitFor(() => expect(canvas.queryByRole("button", { name: "Try again" })).toBeNull());
+    await waitFor(() => expect(canvasElement.querySelector(".airport-marker")).not.toBeNull());
+  },
+};
+
 const LAPTOP = { viewport: { value: "laptop" } };
+
+/** The compass turns the map north up again, and leaves it under the controls. */
+export const TurnedAndBack: Story = {
+  globals: LAPTOP,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.type(canvas.getByLabelText("Search airports"), "waw{Enter}");
+    await canvas.findByRole("checkbox", { name: /Stands/ });
+    const map = canvasElement.querySelector<HTMLElement>(".leaflet-container");
+    if (map === null) throw new Error("There is no map");
+    map.dispatchEvent(new MouseEvent("mousedown", { bubbles: true, ctrlKey: true, clientX: 600 }));
+    window.dispatchEvent(new MouseEvent("mousemove", { clientX: 680 }));
+    window.dispatchEvent(new MouseEvent("mouseup"));
+    await userEvent.click(await canvas.findByRole("button", { name: "Turn north up" }));
+    await waitFor(() => expect(canvas.queryByRole("button", { name: "Turn north up" })).toBeNull());
+    await expect(getComputedStyle(map).position).toBe("relative");
+  },
+};
+
+/** The site opens on the globe. The flat map is one press away and remembered, and an open airport leaves nothing to switch. */
+export const GlobeAndFlat: Story = {
+  parameters: { opensOnGlobe: true },
+  globals: LAPTOP,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const globe = () => canvasElement.querySelector(".airport-globe");
+    await waitFor(() => expect(globe()?.querySelector("canvas")).toBeVisible(), PATIENTLY);
+    await userEvent.click(canvas.getByRole("button", { name: "Show a flat map" }));
+    await waitFor(() => expect(globe()).toBeNull());
+    await expect(window.localStorage.getItem(PROJECTION_KEY)).toBe("flat");
+    await userEvent.click(canvas.getByRole("button", { name: "Show the globe" }));
+    await waitFor(() => expect(globe()).toHaveAttribute("data-shown", "true"), PATIENTLY);
+
+    await userEvent.type(canvas.getByLabelText("Search airports"), "waw{Enter}");
+    await waitFor(() => expect(globe()).toHaveAttribute("data-shown", "false"), PATIENTLY);
+    await expect(canvas.queryByRole("button", { name: "Show a flat map" })).toBeNull();
+    await userEvent.click(await canvas.findByRole("link", { name: "Close the airport" }));
+    await waitFor(() => expect(globe()).toHaveAttribute("data-shown", "true"), PATIENTLY);
+  },
+};
+
+/** A wide map has no list until something is typed. The results give way to the airport, and closing it clears the map. */
+export const WideSearch: Story = {
+  globals: LAPTOP,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.queryByRole("link", { name: /EPWA/ })).toBeNull();
+    await userEvent.type(canvas.getByLabelText("Search airports"), "gda");
+    await userEvent.click(await canvas.findByRole("link", { name: /EPGD/ }));
+    await waitFor(() => expect(canvas.getByRole("heading", { name: "Gdańsk Lech Wałęsa" })).toBeVisible());
+    await expect(canvas.queryByRole("link", { name: /EPGD/ })).toBeNull();
+    await userEvent.click(canvas.getByRole("link", { name: "Close the airport" }));
+    await waitFor(() => expect(canvas.queryByRole("heading", { name: "Gdańsk Lech Wałęsa" })).toBeNull());
+  },
+};
 
 /** Dragging sideways with Ctrl held turns the map, and the compass turns it back. */
 export const TurnedWithCtrl: Story = {

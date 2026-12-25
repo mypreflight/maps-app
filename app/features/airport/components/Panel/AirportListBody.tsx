@@ -3,6 +3,7 @@ import { AirportNotFound } from "~/features/airport/components/Panel/AirportNotF
 import { LoadFailure } from "~/features/airport/components/Panel/LoadFailure";
 import { LoadingLine } from "~/features/airport/components/Panel/LoadingLine";
 import type { AirportMarker } from "~/features/airport/model/airport.model";
+import { bestMatch } from "~/features/airport/model/calculation/airportSearch.calculation";
 
 type Props = {
   /** The airports to list, or null while they load. */
@@ -18,7 +19,7 @@ type Props = {
 export function AirportListBody({ airports, known, query, hasFailed, onRetry, onClear }: Props) {
   if (hasFailed) {
     return (
-      <div className="px-2 pt-4">
+      <div className="px-2 pt-4 md:px-3 md:pb-2">
         <LoadFailure message="The airports didn’t load. Check your connection and try again." onRetry={onRetry} />
       </div>
     );
@@ -26,19 +27,13 @@ export function AirportListBody({ airports, known, query, hasFailed, onRetry, on
 
   if (airports === null) {
     return (
-      <div className="px-2 pt-4">
+      <div className="px-2 pt-4 md:px-3 md:pb-2">
         <LoadingLine>Loading the airports</LoadingLine>
       </div>
     );
   }
 
-  if (airports.length > 0) return <AirportList airports={airports} />;
+  if (airports.length > 0) return <AirportList airports={airports} bestId={bestMatch(airports, query)?.id} />;
 
-  return query.trim() === "" ? (
-    <p className="px-2 pt-4 text-sm text-gray-700 dark:text-gray-200">
-      No airports here. Move the map, or search for one.
-    </p>
-  ) : (
-    <AirportNotFound query={query} airports={known} onClear={onClear} />
-  );
+  return <AirportNotFound query={query} airports={known} onClear={onClear} />;
 }

@@ -22,9 +22,9 @@ const meta = {
     isAirportOpen: false,
     isLoaded: false,
     haveAirportsFailed: false,
-    onAirportsInView: fn(),
     onAirportInView: fn(),
     onDrawFromFarOut: fn(),
+    onComingDownChange: fn(),
   },
   render: function Camera(args) {
     const [openId, setOpenId] = useState(args.openId);

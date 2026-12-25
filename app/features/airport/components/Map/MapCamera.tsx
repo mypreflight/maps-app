@@ -8,11 +8,12 @@ import { airportInView } from "~/features/airport/model/calculation/airportInVie
 import {
   type MapPadding,
   PHONE_AIRPORT_PADDING,
-  PHONE_LIST_PADDING,
+  PHONE_START_PADDING,
   START_BOUNDS,
   WIDE_PADDING,
+  WIDE_START_PADDING,
 } from "~/features/airport/model/mapView.model";
-import { containerToFramePoint, frameToContainerPoint, stopTurning, turnMap } from "~/shared/lib/mapTurn";
+import { frameToContainerPoint, stopTurning, turnMap } from "~/shared/lib/mapTurn";
 import { prefersReducedMotion } from "~/shared/lib/reducedMotion";
 import { readSafeArea } from "~/shared/lib/safeArea";
 
@@ -24,10 +25,11 @@ type Props = {
   isAirportOpen: boolean;
   isLoaded: boolean;
   haveAirportsFailed: boolean;
-  onAirportsInView: (airports: AirportMarker[]) => void;
   onAirportInView: (airport: AirportMarker | null) => void;
   /** Whether the loaded airport is to be drawn even though the map is still far above it. */
   onDrawFromFarOut: (isDrawn: boolean) => void;
+  /** Whether a link's airport is waited for or being descended on. */
+  onComingDownChange: (isComingDown: boolean) => void;
 };
 
 type MapsChoice = {
@@ -64,9 +66,9 @@ export function MapCamera({
   isAirportOpen,
   isLoaded,
   haveAirportsFailed,
-  onAirportsInView,
   onAirportInView,
   onDrawFromFarOut,
+  onComingDownChange,
 }: Props) {
   const map = useMap();
   const listView = useRef<View | null>(null);
@@ -79,14 +81,6 @@ export function MapCamera({
   const mayDescend = useRef(true);
   /** Someone took the map over far above the linked airport, which stays open until the map comes near an airport. */
   const isCutShort = useRef(false);
-
-  const reportInView = () => {
-    if (!isPlaced.current || isAirportOpen) return;
-    const free = freeFrame(map, isWide);
-    const isInView = ({ location }: AirportMarker) =>
-      free.contains(containerToFramePoint(map, map.latLngToContainerPoint([location.latitude, location.longitude])));
-    onAirportsInView(airports.filter(isInView));
-  };
 
   const follow = () => {
     const isOnItsWay = isAirportOpen ? openId === null || openId !== shownId.current : shownId.current !== null;
@@ -101,12 +95,7 @@ export function MapCamera({
     onAirportInView(airport);
   };
 
-  const settle = () => {
-    follow();
-    reportInView();
-  };
-
-  useMapEvents({ zoom: follow, moveend: settle, resize: reportInView });
+  useMapEvents({ zoom: follow, moveend: follow });
 
   const endDescent = () => {
     descent.current?.cancel();
@@ -114,6 +103,7 @@ export function MapCamera({
   };
 
   const descend = (airport: AirportMarker) => {
+    onComingDownChange(true);
     descent.current = descendTo(map, {
       airport,
       fit: fitOptions(isWide ? WIDE_PADDING : PHONE_AIRPORT_PADDING),
@@ -121,6 +111,7 @@ export function MapCamera({
       onOver: () => {
         descent.current = null;
         onDrawFromFarOut(false);
+        onComingDownChange(false);
       },
       onCutShort: () => {
         isCutShort.current = true;
@@ -134,10 +125,12 @@ export function MapCamera({
     const isFromLink = mayDescend.current && isAirportOpen && !prefersReducedMotion();
     const linked = isFromLink ? airports.find(({ id }) => id === openId) : undefined;
     if (!isPlaced.current) {
-      map.fitBounds(START_BOUNDS, fitOptions(isWide ? WIDE_PADDING : PHONE_LIST_PADDING));
+      map.fitBounds(START_BOUNDS, fitOptions(isWide ? WIDE_START_PADDING : PHONE_START_PADDING));
       isPlaced.current = true;
     }
-    if (descent.current === null) hideMap(map, isFromLink && openId === null && !haveAirportsFailed);
+    const isAwaited = isFromLink && openId === null && !haveAirportsFailed;
+    if (descent.current === null) hideMap(map, isAwaited);
+    if (descent.current === null && linked === undefined) onComingDownChange(isAwaited);
     if (isAirportOpen && openId === null) return;
     mayDescend.current = false;
     if (mapsChoice.current !== null && mapsChoice.current.airportId === openId) {
@@ -187,9 +180,6 @@ export function MapCamera({
     },
     [],
   );
-
-  // biome-ignore lint/correctness/useExhaustiveDependencies: the map's own moves report through its events
-  useEffect(reportInView, [airports, isAirportOpen, isWide]);
 
   return null;
 }

@@ -107,7 +107,9 @@ function fitElement(map: TurnedMap, { frame, degrees }: Turn) {
   const { style } = map.getContainer();
   const before = map.getSize();
   if (degrees === 0) {
-    for (const property of ["position", "left", "top", "width", "height", "overflow"]) style.removeProperty(property);
+    for (const property of ["left", "top", "width", "height", "overflow"]) style.removeProperty(property);
+    /* Leaflet's own, which keeps its panes under the controls. */
+    style.position = "relative";
   } else {
     const { clientWidth: width, clientHeight: height } = frame;
     /** The same parity as the frame, so the middle stays on the same pixel. */
