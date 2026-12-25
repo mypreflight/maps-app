@@ -95,3 +95,12 @@
     text-shadow: none;
   }
 }
+
+/* A link leads straight to an airport, so the map comes up only once it can be shown above that one. */
+.airport-chart .leaflet-container {
+  transition: opacity 250ms ease-out;
+}
+.airport-chart .leaflet-container.airport-map-hidden {
+  opacity: 0;
+  transition: none;
+}

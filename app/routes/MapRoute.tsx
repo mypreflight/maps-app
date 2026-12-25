@@ -26,5 +26,6 @@ export default function MapRoute({ loaderData }: Route.ComponentProps) {
   const { icaoCode } = useParams();
   const isRunning = useIsRunning();
 
-  return isRunning ? <AirportMapPage code={icaoCode ?? null} /> : <BuiltPage data={loaderData} />;
+  if (!isRunning) return <BuiltPage data={loaderData} />;
+  return <AirportMapPage code={icaoCode ?? null} builtAirport={loaderData?.facts?.airport} />;
 }

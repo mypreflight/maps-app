@@ -1,12 +1,30 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { useLocation } from "react-router";
+import { useEffect, useState } from "react";
+import { useLocation, useNavigate } from "react-router";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 import { AirportMapPage } from "~/features/airport/components/AirportMapPage.client";
-import { type HeldAnswer, serveAirports } from "./support/airports";
+import { type HeldAnswer, serveAirports, warsaw } from "./support/airports";
 
 function RoutedPage() {
   const code = useLocation().pathname.slice(1);
   return <AirportMapPage code={code === "" ? null : code} />;
+}
+
+const visited: string[] = [];
+
+/** The page as a link opens it: built for its airport, and with the airports still to load. */
+function LinkedPage() {
+  const navigate = useNavigate();
+  const { pathname } = useLocation();
+  const [isThere, setIsThere] = useState(false);
+  useEffect(() => {
+    visited.length = 0;
+    navigate("/EPWA", { replace: true })?.then(() => setIsThere(true));
+  }, [navigate]);
+  useEffect(() => {
+    if (isThere) visited.push(pathname);
+  }, [isThere, pathname]);
+  return isThere ? <AirportMapPage code={pathname.slice(1) || null} builtAirport={warsaw} /> : null;
 }
 
 const meta = {
@@ -40,6 +58,41 @@ export const OpenByCode: Story = {
     await expect(await canvas.findByRole("checkbox", { name: /Stands/ })).toBeChecked();
     await expect(canvas.getByRole("checkbox", { name: /Gates/ })).not.toBeChecked();
     await expect(canvas.queryByText(/Taxiways aren’t in yet/)).toBeNull();
+  },
+};
+
+/** A link draws its airport before the list of airports is in, and stays on it all the way down. */
+export const OpenByLink: Story = {
+  globals: { viewport: { value: "laptop" } },
+  parameters: { held: { part: "marker", released: new Promise<void>(() => undefined) } },
+  render: () => <LinkedPage />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(await canvas.findByRole("heading", { name: "Warsaw Chopin" })).toBeInTheDocument();
+    await waitFor(() => expect(canvasElement.querySelector(".airport-map-hidden")).toBeNull());
+    const shape = () => canvasElement.querySelector(".chart-buildings-layer path.terminal-polygon");
+    await waitFor(() => expect(shape()?.getBoundingClientRect().width).toBeGreaterThan(20), { timeout: 10_000 });
+    await expect(visited).toEqual(["/EPWA"]);
+  },
+};
+
+/** Far out an airport stays a dot, because its lines would run together. It is drawn once the map is near enough. */
+export const DrawnOnlyNearby: Story = {
+  globals: { viewport: { value: "laptop" } },
+  render: () => <LinkedPage />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const buildings = () => canvasElement.querySelectorAll(".chart-buildings-layer path.terminal-polygon");
+    await expect(await canvas.findByRole("checkbox", { name: /Stands/ })).toBeInTheDocument();
+    const map = canvasElement.querySelector<HTMLElement>(".leaflet-container");
+    if (map === null) throw new Error("The map isn't there");
+    map.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }));
+    await expect(buildings()).toHaveLength(0);
+    for (let step = 0; step < 9; step++) {
+      await userEvent.click(canvas.getByRole("button", { name: "Zoom in" }));
+      await new Promise((resolve) => setTimeout(resolve, 350));
+    }
+    await waitFor(() => expect(buildings()).toHaveLength(1));
   },
 };
 

@@ -20,6 +20,7 @@ import { ListSummary } from "~/features/airport/components/Panel/ListSummary";
 import { PanelHeader } from "~/features/airport/components/Panel/PanelHeader";
 import { useAirportDrawing } from "~/features/airport/hooks/useAirportDrawing";
 import { useAirportMarkers } from "~/features/airport/hooks/useAirportMarkers";
+import { useIsZoomedIn } from "~/features/airport/hooks/useIsZoomedIn";
 import { useMapTurnGestures } from "~/features/airport/hooks/useMapTurn";
 import type { AirportMarker } from "~/features/airport/model/airport.model";
 import { airportBounds } from "~/features/airport/model/calculation/airportBounds.calculation";
@@ -33,6 +34,7 @@ import { countLayers } from "~/features/airport/model/calculation/layerCounts.ca
 import { DEFAULT_LAYERS, type MapLayer } from "~/features/airport/model/mapLayer.model";
 import { airportTitle } from "~/features/airport/model/mapper/airportHead.mapper";
 import { countAirports } from "~/features/airport/model/mapper/airportText.mapper";
+import { DRAWN_FROM_ZOOM } from "~/features/airport/model/mapView.model";
 import { AirportZoomStages } from "~/features/airport-map/components/AirportZoomStages";
 import { ChartMovement } from "~/features/airport-map/components/ChartMovement";
 import { MapTileLayer } from "~/features/flight/components/Map/Element/MapTileLayer";
@@ -42,6 +44,8 @@ import { usePageTitle } from "~/shared/hooks/usePageTitle";
 
 type Props = {
   code: string | null;
+  /** The airport the page was built for, known before the airports load. */
+  builtAirport?: AirportMarker | null;
 };
 
 const NO_AIRPORTS: AirportMarker[] = [];
@@ -51,7 +55,7 @@ const START_CENTER: [number, number] = [50, 10];
 const START_ZOOM = 4;
 const WITHOUT_TAXIWAYS = "Taxiways aren’t in yet. The map shows runways, terminals and stands.";
 
-export function AirportMapPage({ code }: Props) {
+export function AirportMapPage({ code, builtAirport = null }: Props) {
   const navigate = useNavigate();
   const { key: visit } = useLocation();
   const isWide = useMediaQuery(SHELL_BARS_QUERY);
@@ -68,9 +72,11 @@ export function AirportMapPage({ code }: Props) {
   const [layers, setLayers] = useState<MapLayer[]>(DEFAULT_LAYERS);
   const [inView, setInView] = useState<AirportMarker[]>(NO_AIRPORTS);
 
-  const known = airports ?? NO_AIRPORTS;
+  const [built] = useState(() => (builtAirport === null ? NO_AIRPORTS : [builtAirport]));
+  const known = airports ?? built;
   const open = useMemo(() => (code === null ? null : findByCode(known, code)), [known, code]);
   const { place, drawing, hasFailed, retry } = useAirportDrawing(open?.id ?? null);
+  const drawn = useIsZoomedIn(map, DRAWN_FROM_ZOOM) ? drawing : null;
   const bounds = useMemo(() => (place ? airportBounds(place.airport, place.records) : null), [place]);
 
   const isSearching = query.trim() !== "";
@@ -188,12 +194,14 @@ export function AirportMapPage({ code }: Props) {
           bounds={bounds}
           openId={open?.id ?? null}
           isAirportOpen={code !== null}
+          isDrawn={drawing !== null}
+          haveAirportsFailed={haveAirportsFailed}
           onAirportsInView={setInView}
           onAirportInView={followMap}
         />
-        <AirportMarkers airports={known} drawnId={drawing?.airport.id ?? null} onOpen={openAirport} />
-        {drawing && bounds ? (
-          <AirportLayer key={drawing.airport.id} drawing={drawing} bounds={bounds} layers={layers} />
+        <AirportMarkers airports={known} drawnId={drawn?.airport.id ?? null} onOpen={openAirport} />
+        {drawn && bounds ? (
+          <AirportLayer key={drawn.airport.id} drawing={drawn} bounds={bounds} layers={layers} />
         ) : (
           <AirportZoomStages bounds={NO_BOUNDS} />
         )}
