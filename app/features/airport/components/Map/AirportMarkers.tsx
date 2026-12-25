@@ -53,7 +53,7 @@ const AirportPoint = memo(function AirportPoint({ airport, hasLabel, isDrawn, on
   );
 });
 
-/** The panel lists the same airports for the keyboard, so the markers stay out of the tab order. */
+/** A keyboard and a screen reader reach every airport through the search, so the markers stay out of the tab order. */
 export function AirportMarkers({ airports, drawnId, onOpen }: Props) {
   const map = useMap();
   const [zoom, setZoom] = useState(() => map.getZoom());

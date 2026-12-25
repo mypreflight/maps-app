@@ -13,11 +13,12 @@ const meta = {
     onClear: fn(),
     isSearchOpen: false,
     onSearchOpenChange: fn(),
-    status: "82 airports in view, 52 flagship",
+    hasResults: false,
+    status: null,
   },
   decorators: [
     (Story) => (
-      <div className="relative h-32 bg-white md:h-auto md:w-[344px] dark:bg-gray-900">
+      <div className="relative h-32 md:h-auto md:w-100">
         <Story />
       </div>
     ),
@@ -30,7 +31,7 @@ type Story = StoryObj<typeof meta>;
 export const Default: Story = {};
 
 export const Searching: Story = {
-  args: { query: "warsaw", status: "1 airport found, 1 flagship" },
+  args: { query: "warsaw", hasResults: true, status: "1 airport found" },
   play: async ({ canvasElement, args }) => {
     await userEvent.click(within(canvasElement).getByRole("button", { name: "Clear search" }));
     await expect(args.onClear).toHaveBeenCalled();

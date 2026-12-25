@@ -8,14 +8,15 @@ type GroupProps = {
   title: string;
   isFlagship: boolean;
   airports: AirportMarker[];
+  bestId: string | null;
 };
 
-function AirportGroup({ title, isFlagship, airports }: GroupProps) {
+function AirportGroup({ title, isFlagship, airports, bestId }: GroupProps) {
   if (airports.length === 0) return null;
 
   return (
     <section>
-      <h2 className="flex items-center gap-2 px-4 pt-5 pb-2 text-sm font-semibold text-gray-600 md:px-2 md:pt-3.5 md:pb-1.5 md:text-xs md:font-bold md:text-gray-700 dark:text-gray-400 md:dark:text-gray-300">
+      <h2 className="flex items-center gap-2 px-4 pt-5 pb-2 text-sm font-semibold text-gray-600 md:px-3 md:pt-3 md:pb-1.5 md:text-[0.8125rem] dark:text-gray-400">
         <span
           aria-hidden
           className={twMerge(
@@ -27,7 +28,7 @@ function AirportGroup({ title, isFlagship, airports }: GroupProps) {
       </h2>
       <AirportRows>
         {airports.map((airport) => (
-          <AirportRow key={airport.id} airport={airport} code={airport.icaoCode} />
+          <AirportRow key={airport.id} airport={airport} code={airport.icaoCode} isBest={airport.id === bestId} />
         ))}
       </AirportRows>
     </section>
@@ -36,15 +37,17 @@ function AirportGroup({ title, isFlagship, airports }: GroupProps) {
 
 type Props = {
   airports: AirportMarker[];
+  /** The one Enter opens, if the search leaves no doubt. */
+  bestId?: string | null;
 };
 
-export function AirportList({ airports }: Props) {
+export function AirportList({ airports, bestId = null }: Props) {
   const { flagship, others } = groupByQuality(airports);
 
   return (
     <>
-      <AirportGroup title="Flagship airports" isFlagship airports={flagship} />
-      <AirportGroup title="More airports" isFlagship={false} airports={others} />
+      <AirportGroup title="Flagship airports" isFlagship airports={flagship} bestId={bestId} />
+      <AirportGroup title="More airports" isFlagship={false} airports={others} bestId={bestId} />
     </>
   );
 }

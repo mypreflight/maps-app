@@ -16,19 +16,13 @@ import { AirportDetailsBody } from "~/features/airport/components/Panel/AirportD
 import { AirportListBody } from "~/features/airport/components/Panel/AirportListBody";
 import { AirportPanel } from "~/features/airport/components/Panel/AirportPanel";
 import { AirportSummary } from "~/features/airport/components/Panel/AirportSummary";
-import { ListSummary } from "~/features/airport/components/Panel/ListSummary";
 import { PanelHeader } from "~/features/airport/components/Panel/PanelHeader";
 import { useAirportDrawing } from "~/features/airport/hooks/useAirportDrawing";
 import { useAirportMarkers } from "~/features/airport/hooks/useAirportMarkers";
 import { useMapTurnGestures } from "~/features/airport/hooks/useMapTurn";
 import type { AirportMarker } from "~/features/airport/model/airport.model";
 import { airportBounds } from "~/features/airport/model/calculation/airportBounds.calculation";
-import {
-  bestMatch,
-  findByCode,
-  groupByQuality,
-  searchAirports,
-} from "~/features/airport/model/calculation/airportSearch.calculation";
+import { bestMatch, findByCode, searchAirports } from "~/features/airport/model/calculation/airportSearch.calculation";
 import { countLayers } from "~/features/airport/model/calculation/layerCounts.calculation";
 import { DEFAULT_LAYERS, type MapLayer } from "~/features/airport/model/mapLayer.model";
 import { airportTitle } from "~/features/airport/model/mapper/airportHead.mapper";
@@ -66,7 +60,6 @@ export function AirportMapPage({ code }: Props) {
   const [frame, setFrame] = useState<HTMLElement | null>(null);
   useMapTurnGestures(map, frame);
   const [layers, setLayers] = useState<MapLayer[]>(DEFAULT_LAYERS);
-  const [inView, setInView] = useState<AirportMarker[]>(NO_AIRPORTS);
 
   const known = airports ?? NO_AIRPORTS;
   const open = useMemo(() => (code === null ? null : findByCode(known, code)), [known, code]);
@@ -81,12 +74,7 @@ export function AirportMapPage({ code }: Props) {
   const inSheet = open === null ? lastDrawing : drawing;
 
   const isSearching = query.trim() !== "";
-  const isSearchScreen = isSearchOpen && !isWide;
-  /** The map reports what is in view only while no airport is open. */
-  const unsearched = open === null ? inView : known;
-  const listed = isSearching ? searchAirports(known, query) : unsearched;
-  const showsList = open === null || isSearching || isSearchScreen;
-  const flagshipCount = groupByQuality(listed).flagship.length;
+  const found = isSearching ? searchAirports(known, query) : NO_AIRPORTS;
 
   usePageTitle(open === null ? (code === null ? SITE_HEADLINE : null) : airportTitle(open));
 
@@ -143,6 +131,18 @@ export function AirportMapPage({ code }: Props) {
     openBestMatch();
   }, [airports, isEnterWaiting, openBestMatch]);
 
+  /** With nothing typed the search gives way to the map as soon as the map is touched. */
+  useEffect(() => {
+    if (map === null || !isSearchOpen || isSearching) return;
+    const close = () => {
+      setIsSearchOpen(false);
+      searchInput.current?.blur();
+    };
+    const container = map.getContainer();
+    container.addEventListener("pointerdown", close);
+    return () => container.removeEventListener("pointerdown", close);
+  }, [map, isSearchOpen, isSearching]);
+
   const changeQuery = (next: string) => {
     setQuery(next);
     setIsEnterWaiting(false);
@@ -153,14 +153,7 @@ export function AirportMapPage({ code }: Props) {
     searchInput.current?.focus();
   };
 
-  const status =
-    airports !== null && showsList && listed.length > 0 ? (
-      <>
-        <b className="font-bold text-gray-900 dark:text-white">{countAirports(listed.length)}</b>
-        {isSearching ? " found, " : open === null ? " in view, " : " on the map, "}
-        {flagshipCount} flagship
-      </>
-    ) : null;
+  const status = airports !== null && isSearching && found.length > 0 ? `${countAirports(found.length)} found` : null;
 
   const header = (
     <PanelHeader
@@ -171,13 +164,13 @@ export function AirportMapPage({ code }: Props) {
       onClear={clearSearch}
       isSearchOpen={isSearchOpen}
       onSearchOpenChange={setIsSearchOpen}
+      hasResults={isSearching}
       status={status}
     />
   );
   const isAwaitingAirport = code !== null && airports === null;
-  /** Without a search a phone has no list, only the airport in its sheet. */
-  const hasListInPanel = isWide ? showsList : isSearchScreen || haveAirportsFailed || isAwaitingAirport;
-  const inSummary = isWide && showsList ? null : lastOpen;
+  const hasList = isSearching || haveAirportsFailed || isAwaitingAirport;
+  const inSummary = isWide && hasList ? null : lastOpen;
   const mustShowBody = haveAirportsFailed || isAwaitingAirport || (open !== null && hasFailed);
 
   return (
@@ -200,7 +193,6 @@ export function AirportMapPage({ code }: Props) {
           bounds={bounds}
           openId={open?.id ?? null}
           isAirportOpen={code !== null}
-          onAirportsInView={setInView}
           onAirportInView={followMap}
         />
         <AirportMarkers airports={known} drawnId={drawing?.airport.id ?? null} onOpen={openAirport} />
@@ -213,22 +205,21 @@ export function AirportMapPage({ code }: Props) {
       <ZoomControl map={map} />
       <MapActions />
       <MapCredits />
-      {showsList && <h1 className="sr-only">{SITE_HEADING}</h1>}
+      {open === null && <h1 className="sr-only">{SITE_HEADING}</h1>}
       <AirportPanel
         header={header}
         summary={inSummary === null ? null : <AirportSummary airport={inSummary} />}
         controls={<SheetControls map={map} />}
-        fillsHeight={showsList}
         hasSheet={open !== null || haveAirportsFailed || isAwaitingAirport}
         isExpanded={isExpanded || mustShowBody}
         onExpandedChange={setIsExpanded}
-        isSearchOpen={isSearchScreen}
+        hasResults={isWide && isSearching}
+        isSearchOpen={!isWide && isSearching}
       >
-        {hasListInPanel ? (
-          <div className="px-3 pb-6 md:px-2 md:pb-3">
-            {!isSearching && isSearchScreen && status !== null && <ListSummary status={status} />}
+        {hasList ? (
+          <div className="px-3 pb-6 md:px-2 md:pb-2">
             <AirportListBody
-              airports={airports === null ? null : listed}
+              airports={airports === null ? null : found}
               known={known}
               query={query}
               hasFailed={haveAirportsFailed}

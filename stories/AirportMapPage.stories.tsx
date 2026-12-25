@@ -158,22 +158,26 @@ export const PhoneWithoutSheet: Story = {
     await expect(canvas.queryByRole("link", { name: "Open MyPreflight" })).toBeNull();
     await userEvent.type(canvas.getByLabelText("Search airports"), "waw{Enter}");
     await waitFor(() => expect(handle()).toBeVisible());
-    await userEvent.click(canvas.getByRole("link", { name: "Back to all airports" }));
+    await userEvent.click(canvas.getByRole("link", { name: "Close the airport" }));
     await waitFor(() => expect(handle()).toBeNull());
     await waitFor(() => expect(canvas.queryByRole("checkbox", { name: /Stands/ })).toBeNull());
     await expect(canvas.queryByRole("heading", { name: "Warsaw Chopin" })).toBeNull();
   },
 };
 
-/** An open search starts with what the map shows and the way to MyPreflight, until something is typed. */
+/** The map stays until something is typed, with the way to MyPreflight under the search. Touching the map ends the search. */
 export const PhoneSearchAtRest: Story = {
   globals: PHONE,
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     const search = canvas.getByLabelText("Search airports");
     await userEvent.click(search);
-    await expect(await canvas.findByRole("link", { name: "Open MyPreflight" })).toBeVisible();
-    await expect(await canvas.findByRole("link", { name: /EPWA/ })).toBeVisible();
+    await waitFor(() => expect(canvas.getByRole("link", { name: "Open MyPreflight" })).toBeVisible());
+    await expect(canvas.queryByRole("heading", { level: 2 })).toBeNull();
+    const map = canvasElement.querySelector(".leaflet-container");
+    map?.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }));
+    await waitFor(() => expect(canvas.queryByRole("button", { name: "Cancel" })).toBeNull());
+
     await userEvent.type(search, "gda");
     await expect(canvas.queryByRole("link", { name: "Open MyPreflight" })).toBeNull();
     await userEvent.click(await canvas.findByRole("link", { name: /EPGD/ }));
@@ -199,6 +203,21 @@ export const PhoneWithoutAirports: Story = {
 };
 
 const LAPTOP = { viewport: { value: "laptop" } };
+
+/** A wide map has no list until something is typed. The results give way to the airport, and closing it clears the map. */
+export const WideSearch: Story = {
+  globals: LAPTOP,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.queryByRole("link", { name: /EPWA/ })).toBeNull();
+    await userEvent.type(canvas.getByLabelText("Search airports"), "gda");
+    await userEvent.click(await canvas.findByRole("link", { name: /EPGD/ }));
+    await waitFor(() => expect(canvas.getByRole("heading", { name: "Gdańsk Lech Wałęsa" })).toBeVisible());
+    await expect(canvas.queryByRole("link", { name: /EPGD/ })).toBeNull();
+    await userEvent.click(canvas.getByRole("link", { name: "Close the airport" }));
+    await waitFor(() => expect(canvas.queryByRole("heading", { name: "Gdańsk Lech Wałęsa" })).toBeNull());
+  },
+};
 
 /** Dragging sideways with Ctrl held turns the map, and the compass turns it back. */
 export const TurnedWithCtrl: Story = {

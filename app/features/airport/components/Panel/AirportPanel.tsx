@@ -9,9 +9,10 @@ type Props = {
   summary: ReactNode;
   /** What floats over the map on a phone, above the sheet when there is one. */
   controls: ReactNode;
-  fillsHeight: boolean;
-  /** Whether a phone has a sheet at all. Without one the map has the whole screen. */
+  /** Whether there is a sheet, or a card on a wide screen. Without one the map has the whole screen. */
   hasSheet: boolean;
+  /** On a wide screen the search hangs its results from the capsule, in place of the airport. */
+  hasResults: boolean;
   isExpanded: boolean;
   onExpandedChange: (isExpanded: boolean) => void;
   /** On a phone the search takes the whole screen, with the panel's contents as its results. */
@@ -39,13 +40,13 @@ function useSearchColour(isSearchOpen: boolean) {
   }, [isSearchOpen]);
 }
 
-/** A card beside a wide map. On a phone, a sheet that rises from the bottom edge, with the search at the top. */
+/** The search with a card under it on a wide map. On a phone, a sheet that rises from the bottom edge, with the search at the top. */
 export function AirportPanel({
   header,
   summary,
   controls,
-  fillsHeight,
   hasSheet,
+  hasResults,
   isExpanded,
   onExpandedChange,
   isSearchOpen,
@@ -59,16 +60,18 @@ export function AirportPanel({
     <aside
       aria-label="Airports"
       className={twMerge(
-        "contents select-none md:absolute md:top-[calc(var(--safe-top)+1rem)] md:left-4 md:z-20 md:flex md:max-h-[calc(100dvh-var(--safe-top)-2rem)] md:w-[344px] md:select-auto md:flex-col md:overflow-hidden md:rounded-xl md:border md:border-gray-200 md:bg-white md:dark:border-gray-700 md:dark:bg-gray-900",
-        fillsHeight && "md:bottom-4",
+        "contents select-none md:pointer-events-none md:absolute md:top-[calc(var(--safe-top)+1.25rem)] md:left-5 md:z-20 md:flex md:max-h-[calc(100dvh-var(--safe-top)-4rem)] md:w-100 md:select-auto md:flex-col md:gap-2",
+        hasResults && "md:gap-0",
       )}
     >
       {header}
       <div
         className={twMerge(
-          "absolute inset-x-0 bottom-0 z-20 flex flex-col rounded-t-[1.625rem] border-t border-gray-200 bg-white pb-(--safe-bottom) transition-[padding,border-color] md:contents dark:border-gray-700 dark:bg-gray-900",
+          "absolute inset-x-0 bottom-0 z-20 flex flex-col rounded-t-[1.625rem] border-t border-gray-200 bg-white pb-(--safe-bottom) transition-[padding,border-color] md:pointer-events-auto md:static md:min-h-0 md:animate-in md:overflow-hidden md:rounded-[1.75rem] md:border md:pb-0 md:fade-in motion-reduce:animate-none dark:border-gray-700 dark:bg-gray-900",
           SETTLE,
           !hasSheet && "max-md:border-transparent max-md:pb-0",
+          hasResults && "md:animate-none md:rounded-t-none md:border-t-0",
+          !hasSheet && !hasResults && "md:hidden",
         )}
       >
         <div
@@ -107,7 +110,7 @@ export function AirportPanel({
         <div
           ref={body}
           className={twMerge(
-            "max-h-[62dvh] min-h-0 overflow-y-auto overscroll-contain md:visible! md:h-auto! md:max-h-none md:flex-1",
+            "max-h-[62dvh] min-h-0 overflow-y-auto overscroll-contain md:visible! md:h-auto! md:max-h-none",
             !isExpanded && "max-md:h-0",
             isSearchOpen && RESULTS,
           )}
