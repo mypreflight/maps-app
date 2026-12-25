@@ -5,7 +5,7 @@ export const MapProjection = {
 
 export type MapProjection = (typeof MapProjection)[keyof typeof MapProjection];
 
-/** The zoom, in Leaflet's count, from which an airport's code stands beside its dot. */
+/** The zoom, in Leaflet's count, from which an airport's code stands beside its icon. */
 export const AIRPORT_CODES_FROM_ZOOM = 6;
 
 /**

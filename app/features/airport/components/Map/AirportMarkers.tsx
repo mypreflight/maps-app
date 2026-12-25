@@ -1,10 +1,16 @@
 import L from "leaflet";
-import { memo, useMemo, useState } from "react";
+import { memo, useLayoutEffect, useMemo, useState } from "react";
 import { Marker, useMap, useMapEvents } from "react-leaflet";
 import type { AirportMarker } from "~/features/airport/model/airport.model";
-import { airportsWithLabel } from "~/features/airport/model/calculation/airportLabels.calculation";
-import { isFlagship } from "~/features/airport/model/calculation/airportSearch.calculation";
+import { type LabelSide, placeLabels } from "~/features/airport/model/calculation/airportLabels.calculation";
+import {
+  AERODROME_TYPES,
+  airportIcon,
+  iconGrowth,
+  significanceRank,
+} from "~/features/airport/model/calculation/airportSignificance.calculation";
 import { AIRPORT_CODES_FROM_ZOOM } from "~/features/airport/model/mapProjection.model";
+import { airportIconHtml } from "~/features/airport/model/mapper/airportIcon.mapper";
 import { escapeHtml } from "~/shared/lib/escapeHtml";
 import "~/shared/lib/turnedLabels";
 
@@ -16,29 +22,36 @@ type Props = {
 
 type PointProps = {
   airport: AirportMarker;
-  hasLabel: boolean;
+  labelSide: LabelSide | null;
   isDrawn: boolean;
   onClick: (event: L.LeafletMouseEvent, airport: AirportMarker) => void;
 };
 
 const TARGET_SIZE = 32;
 const NAMES_FROM_ZOOM = 9;
-const NO_LABELS = new Set<string>();
+const NO_LABELS = new Map<string, LabelSide>();
+/** Leaflet stacks markers by how far down the map they are, so a step has to be longer than any map is tall. */
+const STACKING_STEP = 100_000;
 
-function airportIcon(airport: AirportMarker, hasLabel: boolean, isDrawn: boolean): L.DivIcon {
+function stackingOf(airport: AirportMarker): number {
+  return (AERODROME_TYPES.length - significanceRank(airport)) * STACKING_STEP;
+}
+
+function markerIcon(airport: AirportMarker, labelSide: LabelSide | null, isDrawn: boolean): L.DivIcon {
   const { icaoCode, name } = airport;
-  const label = `<span class="chart-far-label airport-marker-label"><span class="chart-far-label__code">${escapeHtml(icaoCode)}</span><span class="chart-far-label__name">${escapeHtml(name)}</span></span>`;
+  const icon = airportIcon(airport);
+  const label = `<span class="chart-far-label airport-marker-label airport-marker-label-${labelSide}" style="--near:${icon.near}"><span class="chart-far-label__code">${escapeHtml(icaoCode)}</span><span class="chart-far-label__name">${escapeHtml(name)}</span></span>`;
   return L.divIcon({
-    className: `airport-marker${isFlagship(airport) ? " airport-marker-flagship" : ""}${isDrawn ? " airport-marker-drawn" : ""}`,
-    html: `<span class="airport-marker-dot"></span>${hasLabel ? label : ""}`,
+    className: `airport-marker${isDrawn ? " airport-marker-drawn" : ""}`,
+    html: `${airportIconHtml(icon)}${labelSide === null ? "" : label}`,
     iconSize: [TARGET_SIZE, TARGET_SIZE],
   });
 }
 
-const AirportPoint = memo(function AirportPoint({ airport, hasLabel, isDrawn, onClick }: PointProps) {
+const AirportPoint = memo(function AirportPoint({ airport, labelSide, isDrawn, onClick }: PointProps) {
   const { latitude, longitude } = airport.location;
   const position = useMemo((): L.LatLngTuple => [latitude, longitude], [latitude, longitude]);
-  const icon = useMemo(() => airportIcon(airport, hasLabel, isDrawn), [airport, hasLabel, isDrawn]);
+  const icon = useMemo(() => markerIcon(airport, labelSide, isDrawn), [airport, labelSide, isDrawn]);
   const handlers = useMemo(
     () => ({ click: (event: L.LeafletMouseEvent) => onClick(event, airport) }),
     [airport, onClick],
@@ -47,6 +60,7 @@ const AirportPoint = memo(function AirportPoint({ airport, hasLabel, isDrawn, on
     <Marker
       position={position}
       icon={icon}
+      zIndexOffset={stackingOf(airport)}
       keyboard={false}
       title={`${airport.icaoCode} ${airport.name}`}
       eventHandlers={handlers}
@@ -60,13 +74,18 @@ export function AirportMarkers({ airports, drawnId, onOpen }: Props) {
   const [zoom, setZoom] = useState(() => map.getZoom());
   useMapEvents({ zoomend: () => setZoom(map.getZoom()) });
 
-  const labelled = useMemo(() => {
+  const growth = iconGrowth(zoom);
+  useLayoutEffect(() => {
+    map.getContainer().style.setProperty("--airport-icon-growth", String(growth));
+  }, [map, growth]);
+
+  const labelSides = useMemo(() => {
     if (zoom < AIRPORT_CODES_FROM_ZOOM) return NO_LABELS;
     const placed = airports.map((airport) => {
       const { x, y } = map.project([airport.location.latitude, airport.location.longitude], zoom);
       return { airport, x, y };
     });
-    return airportsWithLabel(placed, zoom >= NAMES_FROM_ZOOM);
+    return placeLabels(placed, zoom >= NAMES_FROM_ZOOM);
   }, [map, airports, zoom]);
 
   const openClicked = useMemo(() => {
@@ -88,7 +107,7 @@ export function AirportMarkers({ airports, drawnId, onOpen }: Props) {
     <AirportPoint
       key={airport.id}
       airport={airport}
-      hasLabel={labelled.has(airport.id)}
+      labelSide={labelSides.get(airport.id) ?? null}
       isDrawn={airport.id === drawnId}
       onClick={openClicked}
     />

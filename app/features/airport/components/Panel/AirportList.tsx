@@ -1,39 +1,16 @@
-import { twMerge } from "tailwind-merge";
 import { AirportRow } from "~/features/airport/components/Panel/AirportRow";
 import { AirportRows } from "~/features/airport/components/Panel/AirportRows";
-import type { AirportMarker } from "~/features/airport/model/airport.model";
-import { groupByQuality } from "~/features/airport/model/calculation/airportSearch.calculation";
+import { AirportTypeIcon } from "~/features/airport/components/Panel/AirportTypeIcon";
+import { AerodromeType, type AirportMarker } from "~/features/airport/model/airport.model";
+import { groupByType } from "~/features/airport/model/calculation/airportSearch.calculation";
 
-type GroupProps = {
-  title: string;
-  isFlagship: boolean;
-  airports: AirportMarker[];
-  bestId: string | null;
+const TITLES: Record<AerodromeType, string> = {
+  [AerodromeType.InternationalHub]: "International hubs",
+  [AerodromeType.Commercial]: "Commercial airports",
+  [AerodromeType.Local]: "Local airports",
+  [AerodromeType.Business]: "Business jet airports",
 };
-
-function AirportGroup({ title, isFlagship, airports, bestId }: GroupProps) {
-  if (airports.length === 0) return null;
-
-  return (
-    <section>
-      <h2 className="flex items-center gap-2 px-4 pt-5 pb-2 text-sm font-semibold text-gray-600 md:px-3 md:pt-3 md:pb-1.5 md:text-[0.8125rem] dark:text-gray-400">
-        <span
-          aria-hidden
-          className={twMerge(
-            "size-2.5 rounded-full border-[1.5px] border-gray-600 dark:border-gray-400",
-            isFlagship && "bg-gray-600 dark:bg-gray-400",
-          )}
-        />
-        {title}
-      </h2>
-      <AirportRows>
-        {airports.map((airport) => (
-          <AirportRow key={airport.id} airport={airport} code={airport.icaoCode} isBest={airport.id === bestId} />
-        ))}
-      </AirportRows>
-    </section>
-  );
-}
+const UNSORTED_TITLE = "More airports";
 
 type Props = {
   airports: AirportMarker[];
@@ -41,13 +18,19 @@ type Props = {
   bestId?: string | null;
 };
 
+/** The airports by kind, under the icon the map gives each. This is where the map's icons are explained. */
 export function AirportList({ airports, bestId = null }: Props) {
-  const { flagship, others } = groupByQuality(airports);
-
-  return (
-    <>
-      <AirportGroup title="Flagship airports" isFlagship airports={flagship} bestId={bestId} />
-      <AirportGroup title="More airports" isFlagship={false} airports={others} bestId={bestId} />
-    </>
-  );
+  return groupByType(airports).map(({ type, airports: group }) => (
+    <section key={type}>
+      <h2 className="flex items-center gap-2 px-4 pt-5 pb-2 text-sm font-semibold text-gray-600 md:px-3 md:pt-3 md:pb-1.5 md:text-[0.8125rem] dark:text-gray-400">
+        <AirportTypeIcon type={type ?? AerodromeType.Local} />
+        {type === null ? UNSORTED_TITLE : TITLES[type]}
+      </h2>
+      <AirportRows>
+        {group.map((airport) => (
+          <AirportRow key={airport.id} airport={airport} code={airport.icaoCode} isBest={airport.id === bestId} />
+        ))}
+      </AirportRows>
+    </section>
+  ));
 }

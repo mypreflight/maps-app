@@ -6,7 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import { bindGlobeAirports } from "~/features/airport/components/Map/globeAirports";
 import { joinMaps } from "~/features/airport/components/Map/globeHandover";
 import type { AirportMarker } from "~/features/airport/model/airport.model";
-import { globeStyle } from "~/features/airport/model/mapper/globeStyle.mapper";
+import { DIAMOND_IMAGE, diamondImage, globeStyle } from "~/features/airport/model/mapper/globeStyle.mapper";
 import { GLOBE_START } from "~/features/airport/model/mapView.model";
 import { minimumGlobeZoom, zoomShowingSilhouette } from "~/shared/lib/globeCamera";
 import { type BasemapStyles, loadBasemapStyles } from "~/shared/lib/versatilesBasemap";
@@ -33,6 +33,10 @@ function createGlobe(container: HTMLElement): GlMap {
     dragRotate: false,
     pitchWithRotate: false,
     maxZoom: MAX_ZOOM,
+  });
+  // A new style drops the pictures added to the one before it, so this answers each time one is asked for.
+  globe.setMissingStyleImageResolver((id) => {
+    if (id === DIAMOND_IMAGE) globe.addImage(id, diamondImage(), { sdf: true });
   });
   globe.touchZoomRotate.disableRotation();
   globe.touchPitch.disable();

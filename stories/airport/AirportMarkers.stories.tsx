@@ -3,7 +3,7 @@ import type L from "leaflet";
 import { MapContainer } from "react-leaflet";
 import { expect, fn, userEvent, waitFor, within } from "storybook/test";
 import { AirportMarkers } from "~/features/airport/components/Map/AirportMarkers";
-import { type AirportMarker, DataQuality } from "~/features/airport/model/airport.model";
+import { AerodromeType, type AirportMarker } from "~/features/airport/model/airport.model";
 import { LABEL_TURN, makeTurnable, turnMap } from "~/shared/lib/mapTurn";
 import { dusseldorf } from "../support/airports";
 
@@ -14,7 +14,8 @@ const dortmund: AirportMarker = {
   iataCode: "DTM",
   name: "Dortmund",
   location: { latitude: 51.3283, longitude: 7.2122 },
-  dataQuality: DataQuality.Low,
+  aerodromeType: AerodromeType.Commercial,
+  annualPassengers: { count: 3_237_621, year: 2025, source: "Eurostat" },
 };
 
 const maps: { current: L.Map | null } = { current: null };
@@ -49,22 +50,98 @@ type Story = StoryObj<typeof meta>;
 const codesOf = (map: HTMLElement) =>
   [...map.querySelectorAll(".chart-far-label__code")].map((code) => code.textContent);
 
-/** Every airport has a dot of its own, however close. Where two codes have no room, the Flagship airport keeps its own. */
+const besideDusseldorf = (east: number, north: number, changes: Partial<AirportMarker>): AirportMarker => {
+  const { latitude, longitude } = dusseldorf.location;
+  return { ...dortmund, location: { latitude: latitude + north, longitude: longitude + east }, ...changes };
+};
+
+const KINDS: [string, AerodromeType | null, number | null][] = [
+  ["HUBL", AerodromeType.InternationalHub, 60_000_000],
+  ["HUBM", AerodromeType.InternationalHub, 25_000_000],
+  ["COML", AerodromeType.Commercial, 20_000_000],
+  ["COMM", AerodromeType.Commercial, 2_000_000],
+  ["LOCL", AerodromeType.Local, 80_000],
+  ["BIZJ", AerodromeType.Business, null],
+  ["NONE", null, null],
+];
+
+const widthOf = (element: Element) => Math.round(element.getBoundingClientRect().width * 2) / 2;
+
+/** The shape says what an airport is, and the width how many passengers it has. One nobody has sorted looks local. */
+export const Kinds: Story = {
+  args: {
+    airports: KINDS.map(([code, aerodromeType, count], place) =>
+      besideDusseldorf(place * 1.6 - 4.8, 0, {
+        id: code,
+        icaoCode: code,
+        aerodromeType,
+        annualPassengers: count === null ? null : { count, year: 2025, source: "Eurostat" },
+      }),
+    ),
+  },
+  play: async ({ canvasElement }) => {
+    const icons = () => [...canvasElement.querySelectorAll(".airport-marker-icon")];
+    await waitFor(() => expect(icons()).toHaveLength(KINDS.length));
+    const shapes = icons().map((icon) => [...icon.children].map((part) => part.getAttribute("class")).join(" "));
+    await expect(shapes).toEqual([
+      "airport-icon-ring airport-icon-core",
+      "airport-icon-ring airport-icon-core",
+      "airport-icon-disc",
+      "airport-icon-disc",
+      "airport-icon-ring",
+      "airport-icon-diamond",
+      "airport-icon-ring",
+    ]);
+    const widths = () => icons().map((icon) => widthOf(icon.children[0]));
+    const near = widths();
+    await expect(near[0]).toBeGreaterThan(near[1]);
+    await expect(near[2]).toBeGreaterThan(near[3]);
+    maps.current?.setZoom(3, { animate: false });
+    await waitFor(() => expect(widths()[0]).toBeLessThan(near[0]));
+    await expect(widths()[4]).toBeLessThan(near[4]);
+  },
+};
+
+/** A code with no room under its icon stands on another side of it. */
 export const CloseTogether: Story = {
   play: async ({ args, canvasElement }) => {
-    await waitFor(() => expect(canvasElement.querySelectorAll(".airport-marker-dot")).toHaveLength(2));
-    await expect(codesOf(canvasElement)).toEqual(["EDDL"]);
-    const code = canvasElement.querySelector(".chart-far-label__code");
-    if (code) await userEvent.click(code);
+    await waitFor(() => expect(canvasElement.querySelectorAll(".airport-marker-icon")).toHaveLength(2));
+    await expect(codesOf(canvasElement).toSorted()).toEqual(["EDDL", "EDLW"]);
+    const labels = [...canvasElement.querySelectorAll(".airport-marker-label")].map((label) =>
+      label.getBoundingClientRect(),
+    );
+    const [a, b] = labels;
+    await expect(a.right <= b.left || b.right <= a.left || a.bottom <= b.top || b.bottom <= a.top).toBe(true);
+    await userEvent.click(within(canvasElement).getByText("EDDL"));
     await expect(args.onOpen).toHaveBeenCalledWith(dusseldorf);
   },
 };
 
-/** On the bigger map there are only the dots. */
+/** Where there is no room on any side, the more significant airport keeps its code. */
+export const Crowded: Story = {
+  args: {
+    airports: [
+      besideDusseldorf(0.1, 0, { id: "local", icaoCode: "AAAA", aerodromeType: AerodromeType.Local }),
+      besideDusseldorf(0.05, 0.05, { id: "business", icaoCode: "BBBB", aerodromeType: AerodromeType.Business }),
+      besideDusseldorf(-0.05, 0.05, { id: "first", icaoCode: "CCCC" }),
+      besideDusseldorf(-0.05, -0.05, { id: "second", icaoCode: "DDDD" }),
+      besideDusseldorf(0.05, -0.05, { id: "third", icaoCode: "EEEE" }),
+      dusseldorf,
+    ],
+  },
+  play: async ({ canvasElement }) => {
+    await waitFor(() => expect(canvasElement.querySelectorAll(".airport-marker-icon")).toHaveLength(6));
+    const codes = codesOf(canvasElement);
+    await expect(codes).toContain("EDDL");
+    await expect(codes).not.toContain("BBBB");
+  },
+};
+
+/** On the bigger map there are only the icons. */
 export const FurtherOut: Story = {
   parameters: { zoom: 5 },
   play: async ({ canvasElement }) => {
-    await waitFor(() => expect(canvasElement.querySelectorAll(".airport-marker-dot")).toHaveLength(2));
+    await waitFor(() => expect(canvasElement.querySelectorAll(".airport-marker-icon")).toHaveLength(2));
     await expect(codesOf(canvasElement)).toEqual([]);
   },
 };
@@ -72,7 +149,7 @@ export const FurtherOut: Story = {
 /** An airport far outside the view isn't on the page, and is back in its place once the map is dragged or zoomed to it. */
 export const OutOfView: Story = {
   play: async ({ args, canvasElement }) => {
-    const dots = () => canvasElement.querySelectorAll(".airport-marker-dot");
+    const dots = () => canvasElement.querySelectorAll(".airport-marker-icon");
     const { latitude, longitude } = dusseldorf.location;
     const offCentre = () => {
       const map = maps.current?.getContainer().getBoundingClientRect() ?? new DOMRect();

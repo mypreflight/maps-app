@@ -1,5 +1,6 @@
 import type { AirportMarker } from "~/features/airport/model/airport.model";
-import { isFlagship, plain } from "~/features/airport/model/calculation/airportSearch.calculation";
+import { plain } from "~/features/airport/model/calculation/airportSearch.calculation";
+import { bySignificance } from "~/features/airport/model/calculation/airportSignificance.calculation";
 
 /** An airport close to what was typed. `letter` is where its code differs, or null when its name was the one compared. */
 export type ClosestAirport = {
@@ -89,7 +90,7 @@ function byName(airports: AirportMarker[], typed: string): Ranked[] {
 
 /**
  * What someone probably meant when a search finds nothing. A code one letter off comes first, a key next to the typed
- * one before the rest, and then the names spelled almost the same. Flagship airports lead among equals.
+ * one before the rest, and then the names spelled almost the same. The most significant airport leads among equals.
  */
 export function closestAirports(airports: AirportMarker[], query: string): ClosestAirport[] {
   const typed = plain(query.trim());
@@ -97,13 +98,7 @@ export function closestAirports(airports: AirportMarker[], query: string): Close
   const ranked = codes.length > 0 ? codes : byName(airports, typed);
 
   return ranked
-    .toSorted(
-      (a, b) =>
-        a.distance - b.distance ||
-        Number(isFlagship(b.airport)) - Number(isFlagship(a.airport)) ||
-        a.airport.city.name.localeCompare(b.airport.city.name, "en") ||
-        a.airport.icaoCode.localeCompare(b.airport.icaoCode, "en"),
-    )
+    .toSorted((a, b) => a.distance - b.distance || bySignificance(a.airport, b.airport))
     .slice(0, SHOWN)
     .map(({ airport, code, letter }) => ({ airport, code, letter }));
 }
