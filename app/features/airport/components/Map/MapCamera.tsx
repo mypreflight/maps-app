@@ -22,10 +22,12 @@ type Props = {
   bounds: L.LatLngBounds | null;
   openId: string | null;
   isAirportOpen: boolean;
-  isDrawn: boolean;
+  isLoaded: boolean;
   haveAirportsFailed: boolean;
   onAirportsInView: (airports: AirportMarker[]) => void;
   onAirportInView: (airport: AirportMarker | null) => void;
+  /** Whether the loaded airport is to be drawn even though the map is still far above it. */
+  onDrawFromFarOut: (isDrawn: boolean) => void;
 };
 
 type MapsChoice = {
@@ -60,10 +62,11 @@ export function MapCamera({
   bounds,
   openId,
   isAirportOpen,
-  isDrawn,
+  isLoaded,
   haveAirportsFailed,
   onAirportsInView,
   onAirportInView,
+  onDrawFromFarOut,
 }: Props) {
   const map = useMap();
   const listView = useRef<View | null>(null);
@@ -107,7 +110,6 @@ export function MapCamera({
 
   const endDescent = () => {
     descent.current?.cancel();
-    descent.current = null;
     isCutShort.current = false;
   };
 
@@ -115,11 +117,12 @@ export function MapCamera({
     descent.current = descendTo(map, {
       airport,
       fit: fitOptions(isWide ? WIDE_PADDING : PHONE_AIRPORT_PADDING),
-      onLanded: () => {
+      onDraw: () => onDrawFromFarOut(true),
+      onOver: () => {
         descent.current = null;
+        onDrawFromFarOut(false);
       },
       onCutShort: () => {
-        descent.current = null;
         isCutShort.current = true;
       },
     });
@@ -171,15 +174,14 @@ export function MapCamera({
   }, [map, isAirportOpen, openId, bounds, haveAirportsFailed]);
 
   useEffect(() => {
-    if (isDrawn && bounds !== null && shownId.current === openId) descent.current?.land(bounds);
-  }, [isDrawn, bounds, openId]);
+    if (isLoaded && bounds !== null && shownId.current === openId) descent.current?.land(bounds);
+  }, [isLoaded, bounds, openId]);
 
   /** React runs every effect twice while developing, so an unfinished descent has to be able to start again. */
   useEffect(
     () => () => {
       if (descent.current === null) return;
       descent.current.cancel();
-      descent.current = null;
       shownId.current = null;
       mayDescend.current = true;
     },

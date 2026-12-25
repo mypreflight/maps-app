@@ -5,6 +5,7 @@ import type { AirportMarker } from "~/features/airport/model/airport.model";
 import { airportsWithLabel } from "~/features/airport/model/calculation/airportLabels.calculation";
 import { isFlagship } from "~/features/airport/model/calculation/airportSearch.calculation";
 import { escapeHtml } from "~/shared/lib/escapeHtml";
+import "~/shared/lib/turnedLabels";
 
 type Props = {
   airports: AirportMarker[];

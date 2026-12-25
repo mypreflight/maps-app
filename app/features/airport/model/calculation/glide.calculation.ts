@@ -3,16 +3,17 @@ export type Glide = {
   velocity: number;
 };
 
-/** How quickly a glide closes in, per second. It is all but there after ten times its inverse. */
-const PULL = 4.5;
+/** Zoom levels a second. Any faster, and each frame differs so much from the last that it reads as a jump. */
+const TOP_SPEED = 5.5;
+/** How quickly the speed follows what is asked of it, and how early a glide slows down, both per second. */
+const EAGERNESS = 9;
+const SLOWDOWN = 3.6;
 
-/** One step towards the target. The target may move on the way: the speed carries over, so nothing jerks. */
+/** One step towards the target: it picks up speed, keeps it, and slows down into the target without overshooting. */
 export function glideTowards({ value, velocity }: Glide, target: number, seconds: number): Glide {
-  const offset = value - target;
-  const drift = velocity + PULL * offset;
-  const left = Math.exp(-PULL * seconds);
-  return {
-    value: target + (offset + drift * seconds) * left,
-    velocity: (velocity - PULL * drift * seconds) * left,
-  };
+  const wanted = Math.min(TOP_SPEED, Math.max(-TOP_SPEED, (target - value) * SLOWDOWN));
+  const next = wanted + (velocity - wanted) * Math.exp(-EAGERNESS * seconds);
+  const step = next * seconds;
+  const isPast = Math.abs(step) >= Math.abs(target - value);
+  return isPast ? { value: target, velocity: 0 } : { value: value + step, velocity: next };
 }

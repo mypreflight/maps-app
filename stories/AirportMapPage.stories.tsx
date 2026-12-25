@@ -87,7 +87,7 @@ export const DrawnOnlyNearby: Story = {
     const map = canvasElement.querySelector<HTMLElement>(".leaflet-container");
     if (map === null) throw new Error("The map isn't there");
     map.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }));
-    await expect(buildings()).toHaveLength(0);
+    await waitFor(() => expect(buildings()).toHaveLength(0));
     for (let step = 0; step < 9; step++) {
       await userEvent.click(canvas.getByRole("button", { name: "Zoom in" }));
       await new Promise((resolve) => setTimeout(resolve, 350));

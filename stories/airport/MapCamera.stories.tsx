@@ -8,6 +8,7 @@ import { airports, gdansk, warsaw } from "../support/airports";
 
 const maps: { current: L.Map | null } = { current: null };
 const drawing: { finish: () => void } = { finish: () => undefined };
+const page: { close: () => void } = { close: () => undefined };
 const picking: { pick: (id: string) => void } = { pick: () => undefined };
 
 const meta = {
@@ -19,16 +20,20 @@ const meta = {
     bounds: null,
     openId: null,
     isAirportOpen: false,
-    isDrawn: false,
+    isLoaded: false,
     haveAirportsFailed: false,
     onAirportsInView: fn(),
     onAirportInView: fn(),
+    onDrawFromFarOut: fn(),
   },
   render: function Camera(args) {
     const [openId, setOpenId] = useState(args.openId);
-    const [isDrawn, setIsDrawn] = useState(args.isDrawn);
-    drawing.finish = () => setIsDrawn(true);
+    const [isLoaded, setIsLoaded] = useState(args.isLoaded);
+    const [isPageOpen, setIsPageOpen] = useState(true);
+    page.close = () => setIsPageOpen(false);
+    drawing.finish = () => setIsLoaded(true);
     picking.pick = setOpenId;
+    if (!isPageOpen) return <p>Another page</p>;
     return (
       <MapContainer
         ref={(map) => {
@@ -45,7 +50,7 @@ const meta = {
           {...args}
           openId={openId}
           isAirportOpen={openId !== null}
-          isDrawn={isDrawn}
+          isLoaded={isLoaded}
           onAirportInView={(airport) => {
             args.onAirportInView(airport);
             setOpenId(airport?.id ?? null);
@@ -92,7 +97,9 @@ export const OpensWhatItLooksAt: Story = {
 
 const WARSAW_BOUNDS = L.latLngBounds([52.15, 20.94], [52.18, 20.99]);
 const LINKED = { openId: warsaw.id, bounds: WARSAW_BOUNDS };
-const zoom = () => maps.current?.getZoom() ?? Number.NaN;
+/** While the airport is drawn out of sight the map says it is somewhere else than on the screen. */
+const isDrawing = () => maps.current?.getContainer().classList.contains("airport-map-drawing") ?? false;
+const zoom = () => (isDrawing() ? Number.NaN : (maps.current?.getZoom() ?? Number.NaN));
 const SLOW = { timeout: 8000 };
 
 /** Where the airport's middle is on the screen: in the middle of what the phone's search and sheet leave free. */
@@ -109,10 +116,10 @@ async function expectLanded() {
 export const DescendsOnALink: Story = {
   args: LINKED,
   play: async ({ args }) => {
-    await expect(zoom()).toBeLessThan(5);
-    await waitFor(() => expect(zoom()).toBeCloseTo(8.5, 1), SLOW);
+    await expect(zoom()).toBeLessThan(6);
+    await waitFor(() => expect(zoom()).toBeCloseTo(8.4, 1), SLOW);
     await settled();
-    await expect(zoom()).toBeCloseTo(8.5, 1);
+    await expect(zoom()).toBeCloseTo(8.4, 1);
     drawing.finish();
     await waitFor(expectLanded, SLOW);
     await settled();
@@ -124,9 +131,9 @@ export const DescendsOnALink: Story = {
 
 /** A hand on the map ends the descent there. The airport stays open until the map comes near another one. */
 export const DescentTakenOver: Story = {
-  args: { ...LINKED, isDrawn: true },
+  args: { ...LINKED, isLoaded: true },
   play: async ({ args }) => {
-    await waitFor(() => expect(zoom()).toBeGreaterThan(5), SLOW);
+    await waitFor(() => expect(zoom()).toBeGreaterThan(5.5), SLOW);
     maps.current?.getContainer().dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }));
     const stoppedAt = zoom();
     await settled();
@@ -138,9 +145,34 @@ export const DescentTakenOver: Story = {
   },
 };
 
+/** The airport is drawn before the map sets off. A hand on the map then finds it where it is on the screen. */
+export const DescentTakenOverWhileDrawing: Story = {
+  args: { ...LINKED, isLoaded: true },
+  play: async ({ args }) => {
+    await waitFor(() => expect(isDrawing()).toBe(true), SLOW);
+    maps.current?.getContainer().dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }));
+    await expect(zoom()).toBe(5);
+    await settled();
+    await expect(zoom()).toBe(5);
+    await expect(args.onDrawFromFarOut).toHaveBeenLastCalledWith(false);
+    await expect(args.onAirportInView).not.toHaveBeenCalled();
+  },
+};
+
+/** The page can be left at any moment, even while the airport is being drawn. */
+export const DescentLeftWhileDrawing: Story = {
+  args: { ...LINKED, isLoaded: true },
+  play: async ({ canvas }) => {
+    await waitFor(() => expect(isDrawing()).toBe(true), SLOW);
+    page.close();
+    await settled();
+    await expect(await canvas.findByText("Another page")).toBeInTheDocument();
+  },
+};
+
 /** Only the link's own airport is descended on. One picked after the map closed that one is there at once. */
 export const JumpsToALaterPick: Story = {
-  args: { ...LINKED, isDrawn: true },
+  args: { ...LINKED, isLoaded: true },
   play: async ({ args }) => {
     await waitFor(expectLanded, SLOW);
     await settled();
@@ -154,9 +186,9 @@ export const JumpsToALaterPick: Story = {
 
 /** The map's own zoom, as from the zoom buttons, takes over too. */
 export const DescentZoomedByHand: Story = {
-  args: { ...LINKED, isDrawn: true },
+  args: { ...LINKED, isLoaded: true },
   play: async () => {
-    await waitFor(() => expect(zoom()).toBeGreaterThan(5), SLOW);
+    await waitFor(() => expect(zoom()).toBeGreaterThan(5.5), SLOW);
     maps.current?.setZoom(7);
     await waitFor(() => expect(zoom()).toBe(7), SLOW);
     await settled();
@@ -166,7 +198,7 @@ export const DescentZoomedByHand: Story = {
 
 /** Someone who asked for less motion gets the airport at once. */
 export const WithoutMotion: Story = {
-  args: { ...LINKED, isDrawn: true },
+  args: { ...LINKED, isLoaded: true },
   beforeEach: () => {
     const original = window.matchMedia;
     window.matchMedia = (query) =>

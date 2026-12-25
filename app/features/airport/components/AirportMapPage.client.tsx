@@ -76,7 +76,9 @@ export function AirportMapPage({ code, builtAirport = null }: Props) {
   const known = airports ?? built;
   const open = useMemo(() => (code === null ? null : findByCode(known, code)), [known, code]);
   const { place, drawing, hasFailed, retry } = useAirportDrawing(open?.id ?? null);
-  const drawn = useIsZoomedIn(map, DRAWN_FROM_ZOOM) ? drawing : null;
+  const [isDrawnFromFarOut, setIsDrawnFromFarOut] = useState(false);
+  const isNear = useIsZoomedIn(map, DRAWN_FROM_ZOOM);
+  const drawn = isNear || isDrawnFromFarOut ? drawing : null;
   const bounds = useMemo(() => (place ? airportBounds(place.airport, place.records) : null), [place]);
 
   const isSearching = query.trim() !== "";
@@ -194,10 +196,11 @@ export function AirportMapPage({ code, builtAirport = null }: Props) {
           bounds={bounds}
           openId={open?.id ?? null}
           isAirportOpen={code !== null}
-          isDrawn={drawing !== null}
+          isLoaded={drawing !== null}
           haveAirportsFailed={haveAirportsFailed}
           onAirportsInView={setInView}
           onAirportInView={followMap}
+          onDrawFromFarOut={setIsDrawnFromFarOut}
         />
         <AirportMarkers airports={known} drawnId={drawn?.airport.id ?? null} onOpen={openAirport} />
         {drawn && bounds ? (
