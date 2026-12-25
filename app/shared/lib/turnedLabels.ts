@@ -95,6 +95,7 @@ function isInView(map: L.Map, at: L.Point): boolean {
 function prepare(element: HTMLElement, icon: L.Icon | L.DivIcon, map: L.Map | undefined) {
   if (preparedIcons.get(element) === icon) return;
   if (map !== undefined) preparedIcons.set(element, icon);
+  element.style.animationDuration = "";
   const behaviour = behaviourOf(icon);
   element.classList.toggle(ALONG_CLASS, behaviour === "along");
   if (behaviour === "ground") return;
@@ -111,8 +112,9 @@ function prepare(element: HTMLElement, icon: L.Icon | L.DivIcon, map: L.Map | un
 
 /**
  * A marker out of view is taken off the page until the map brings it back, because the map holds every airport there is
- * and moving them all on every frame of a zoom costs more than drawing the map. A zoom Leaflet animates by itself moves
- * them all once, so that they glide in from outside.
+ * and moving them all on every frame of a zoom costs more than drawing the map. The map may have turned without it, and
+ * the browser would play its fade again, as if it were new. A zoom Leaflet animates by itself moves them all once, so
+ * that they glide in from outside.
  */
 L.Marker.include({
   _setPos(this: LabelMarker, at: L.Point) {
@@ -124,10 +126,15 @@ L.Marker.include({
       element?.remove();
       return;
     }
-    if (element?.parentNode === null) this.getPane()?.appendChild(element);
+    const isBack = element?.parentNode === null;
+    if (element !== undefined && isBack) {
+      this.getPane()?.appendChild(element);
+      preparedIcons.delete(element);
+    }
     setMarkerPosition.call(this, at);
     if (element === undefined || icon === undefined) return;
     prepare(element, icon, map);
+    if (isBack) element.style.animationDuration = "0s";
     const behaviour = behaviourOf(icon);
     if (behaviour !== "ground") element.style.transform += behaviour === "along" ? ALONG : UPRIGHT;
   },
