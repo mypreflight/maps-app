@@ -1,5 +1,5 @@
 import L from "leaflet";
-import { memo, useLayoutEffect, useMemo, useState } from "react";
+import { memo, useDeferredValue, useLayoutEffect, useMemo, useState } from "react";
 import { Marker, useMap, useMapEvents } from "react-leaflet";
 import type { AirportMarker } from "~/features/airport/model/airport.model";
 import { type LabelSide, placeLabels } from "~/features/airport/model/calculation/airportLabels.calculation";
@@ -79,14 +79,15 @@ export function AirportMarkers({ airports, drawnId, onOpen }: Props) {
     map.getContainer().style.setProperty("--airport-icon-growth", String(growth));
   }, [map, growth]);
 
+  const labelsZoom = useDeferredValue(zoom);
   const labelSides = useMemo(() => {
-    if (zoom < AIRPORT_CODES_FROM_ZOOM) return NO_LABELS;
+    if (labelsZoom < AIRPORT_CODES_FROM_ZOOM) return NO_LABELS;
     const placed = airports.map((airport) => {
-      const { x, y } = map.project([airport.location.latitude, airport.location.longitude], zoom);
+      const { x, y } = map.project([airport.location.latitude, airport.location.longitude], labelsZoom);
       return { airport, x, y };
     });
-    return placeLabels(placed, zoom >= NAMES_FROM_ZOOM);
-  }, [map, airports, zoom]);
+    return placeLabels(placed, labelsZoom >= NAMES_FROM_ZOOM);
+  }, [map, airports, labelsZoom]);
 
   const openClicked = useMemo(() => {
     return ({ originalEvent }: L.LeafletMouseEvent, clicked: AirportMarker) => {

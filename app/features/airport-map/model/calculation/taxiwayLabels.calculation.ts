@@ -25,7 +25,7 @@ type Obstacle = {
   group: number;
 };
 
-type ObstacleGrid = Map<string, Obstacle[]>;
+type ObstacleGrid = Map<number, Obstacle[]>;
 
 export type TaxiwayLabel = {
   key: string;
@@ -40,6 +40,7 @@ const MIN_CANDIDATE_STEP_PX = 5;
 const REPEAT_PX = 320;
 const MIN_REPEAT_PIECE_PX = 60;
 const CELL_PX = 64;
+const CELLS_PER_COLUMN = 2 ** 26;
 const HALF_HEIGHT_PX = 9;
 const CHARACTER_HALF_WIDTH_PX = 4.2;
 const PADDING_PX = 5;
@@ -63,13 +64,20 @@ function between(from: Point, to: Point, fraction: number): Point {
 }
 
 function distance(from: Point, to: Point): number {
-  return Math.hypot(to[0] - from[0], to[1] - from[1]);
+  const across = to[0] - from[0];
+  const down = to[1] - from[1];
+  return Math.sqrt(across * across + down * down);
 }
 
-function offsetFromSegment(point: Point, from: Point, to: Point): number {
-  const length = distance(from, to) || 1;
-  const along = ((point[0] - from[0]) * (to[0] - from[0]) + (point[1] - from[1]) * (to[1] - from[1])) / length ** 2;
-  return distance(point, between(from, to, Math.max(0, Math.min(1, along))));
+function offsetFromSegment([x, y]: Point, from: Point, to: Point): number {
+  const across = to[0] - from[0];
+  const down = to[1] - from[1];
+  const squaredLength = across * across + down * down || 1;
+  const along = ((x - from[0]) * across + (y - from[1]) * down) / squaredLength;
+  const fraction = Math.max(0, Math.min(1, along));
+  const offsetAcross = from[0] + across * fraction - x;
+  const offsetDown = from[1] + down * fraction - y;
+  return Math.sqrt(offsetAcross * offsetAcross + offsetDown * offsetDown);
 }
 
 function overlaps(first: Box, second: Box): boolean {
@@ -79,11 +87,13 @@ function overlaps(first: Box, second: Box): boolean {
   );
 }
 
-function cellsOf({ center: [x, y], halfWidth: across, halfHeight: down }: Box): string[] {
-  const cells: string[] = [];
-  for (let column = Math.floor((x - across) / CELL_PX); column <= Math.floor((x + across) / CELL_PX); column++) {
-    for (let row = Math.floor((y - down) / CELL_PX); row <= Math.floor((y + down) / CELL_PX); row++) {
-      cells.push(`${column},${row}`);
+function cellsOf({ center: [x, y], halfWidth: across, halfHeight: down }: Box): number[] {
+  const cells: number[] = [];
+  const lastColumn = Math.floor((x + across) / CELL_PX);
+  const lastRow = Math.floor((y + down) / CELL_PX);
+  for (let column = Math.floor((x - across) / CELL_PX); column <= lastColumn; column++) {
+    for (let row = Math.floor((y - down) / CELL_PX); row <= lastRow; row++) {
+      cells.push(column * CELLS_PER_COLUMN + row);
     }
   }
   return cells;
@@ -98,13 +108,20 @@ function addObstacle(grid: ObstacleGrid, obstacle: Obstacle) {
 }
 
 function costAt(grid: ObstacleGrid, box: Box): number {
-  const hit = new Map<number, number>();
+  const counted: number[] = [];
+  let sum = 0;
   for (const cell of cellsOf(box)) {
-    for (const obstacle of grid.get(cell) ?? []) {
-      if (overlaps(box, obstacle.box)) hit.set(obstacle.group, obstacle.cost);
+    for (const { box: other, cost, group } of grid.get(cell) ?? []) {
+      if (counted.includes(group) || !overlaps(box, other)) continue;
+      counted.push(group);
+      sum += cost;
     }
   }
-  return [...hit.values()].reduce((sum, cost) => sum + cost, 0);
+  return sum;
+}
+
+function isFree(grid: ObstacleGrid, box: Box): boolean {
+  return cellsOf(box).every((cell) => !(grid.get(cell) ?? []).some((obstacle) => overlaps(box, obstacle.box)));
 }
 
 function pathLength(points: Point[]): number {
@@ -223,10 +240,8 @@ export function placeTaxiwayLabels(
     halfWidth: halfWidth(ref),
     halfHeight: HALF_HEIGHT_PX,
   });
-  const costOf = (ref: string, center: Point) => {
-    const isOnRunway = strips.some(({ from, to, half }) => offsetFromSegment(center, from, to) < half + halfWidth(ref));
-    return costAt(grid, boxOf(ref, center)) + (isOnRunway ? RUNWAY_COST : 0);
-  };
+  const isOnRunway = (ref: string, center: Point) =>
+    strips.some(({ from, to, half }) => offsetFromSegment(center, from, to) < half + halfWidth(ref));
   let group = grid.size + holdingPoints.length * 2 + runways.length + reserved.length;
   const place = (ref: string, center: Point) => {
     addObstacle(grid, { box: boxOf(ref, center), cost: LABEL_COST, group: group++ });
@@ -236,7 +251,11 @@ export function placeTaxiwayLabels(
     const { ref, middle, length, candidates } = taxiway;
     let [center, lowest] = [candidates[0].center, Number.POSITIVE_INFINITY];
     for (const candidate of candidates) {
-      const cost = costOf(ref, candidate.center) + distance(candidate.center, middle) / (length || 1);
+      const remoteness = distance(candidate.center, middle) / (length || 1);
+      if (remoteness >= lowest) continue;
+      const runwayCost = isOnRunway(ref, candidate.center) ? RUNWAY_COST : 0;
+      if (runwayCost + remoteness >= lowest) continue;
+      const cost = costAt(grid, boxOf(ref, candidate.center)) + runwayCost + remoteness;
       if (cost < lowest) [center, lowest] = [candidate.center, cost];
     }
     place(ref, center);
@@ -245,7 +264,7 @@ export function placeTaxiwayLabels(
   return first.reverse().flatMap(({ ref, length, candidates, centers }) => {
     for (const { center, canRepeat } of candidates) {
       if (!canRepeat || centers.some((other) => distance(center, other) < REPEAT_PX)) continue;
-      if (costOf(ref, center) > 0) continue;
+      if (isOnRunway(ref, center) || !isFree(grid, boxOf(ref, center))) continue;
       place(ref, center);
       centers.push(center);
     }
