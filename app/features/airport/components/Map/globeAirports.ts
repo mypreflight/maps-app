@@ -31,10 +31,9 @@ function dotAt(globe: GlMap, airport: AirportMarker): Point {
   const place = MercatorCoordinate.fromLngLat(lngLat(airport));
   const world = TILE_SIZE * 2 ** globe.getZoom();
   const { clientWidth, clientHeight } = globe.getContainer();
-  const flat = new Point(
-    clientWidth / 2 + (place.x - middle.x) * world,
-    clientHeight / 2 + (place.y - middle.y) * world,
-  );
+  const flat = new Point((place.x - middle.x) * world, (place.y - middle.y) * world)
+    .rotate((-globe.getBearing() * Math.PI) / 180)
+    .add(new Point(clientWidth / 2, clientHeight / 2));
   return round.mult(1 - flatness).add(flat.mult(flatness));
 }
 

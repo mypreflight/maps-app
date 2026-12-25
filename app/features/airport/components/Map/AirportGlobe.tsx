@@ -43,7 +43,8 @@ function createGlobe(container: HTMLElement): GlMap {
 }
 
 function limitZoomOut(globe: GlMap) {
-  globe.setMinZoom(minimumGlobeZoom(globe.getContainer().clientHeight));
+  const { clientHeight } = globe.getContainer();
+  if (clientHeight > 0) globe.setMinZoom(minimumGlobeZoom(clientHeight));
 }
 
 function startView(globe: GlMap) {

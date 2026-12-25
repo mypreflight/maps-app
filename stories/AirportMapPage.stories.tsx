@@ -9,12 +9,25 @@ function RoutedPage() {
   return <AirportMapPage code={code === "" ? null : code} />;
 }
 
+const PROJECTION_KEY = "map-projection";
+const PATIENTLY = { timeout: 5000 };
+
 const meta = {
   title: "Page",
   component: RoutedPage,
   parameters: { layout: "fullscreen" },
-  beforeEach: ({ parameters }) =>
-    serveAirports(parameters.failingOnce as string[] | undefined, parameters.held as HeldAnswer | undefined),
+  /** Flat unless a story is about the globe, which is slow to draw without a graphics card, as on CI. */
+  beforeEach: ({ parameters }) => {
+    if (parameters.opensOnGlobe !== true) window.localStorage.setItem(PROJECTION_KEY, "flat");
+    const stopServing = serveAirports(
+      parameters.failingOnce as string[] | undefined,
+      parameters.held as HeldAnswer | undefined,
+    );
+    return () => {
+      stopServing();
+      window.localStorage.removeItem(PROJECTION_KEY);
+    };
+  },
 } satisfies Meta<typeof RoutedPage>;
 
 export default meta;
@@ -204,26 +217,43 @@ export const PhoneWithoutAirports: Story = {
 
 const LAPTOP = { viewport: { value: "laptop" } };
 
-/** The site opens on the globe. The flat map is one press away and remembered, and an open airport leaves nothing to switch. */
-export const GlobeAndFlat: Story = {
+/** The compass turns the map north up again, and leaves it under the controls. */
+export const TurnedAndBack: Story = {
   globals: LAPTOP,
   play: async ({ canvasElement }) => {
-    window.localStorage.removeItem("map-projection");
+    const canvas = within(canvasElement);
+    await userEvent.type(canvas.getByLabelText("Search airports"), "waw{Enter}");
+    await canvas.findByRole("checkbox", { name: /Stands/ });
+    const map = canvasElement.querySelector<HTMLElement>(".leaflet-container");
+    if (map === null) throw new Error("There is no map");
+    map.dispatchEvent(new MouseEvent("mousedown", { bubbles: true, ctrlKey: true, clientX: 600 }));
+    window.dispatchEvent(new MouseEvent("mousemove", { clientX: 680 }));
+    window.dispatchEvent(new MouseEvent("mouseup"));
+    await userEvent.click(await canvas.findByRole("button", { name: "Turn north up" }));
+    await waitFor(() => expect(canvas.queryByRole("button", { name: "Turn north up" })).toBeNull());
+    await expect(getComputedStyle(map).position).toBe("relative");
+  },
+};
+
+/** The site opens on the globe. The flat map is one press away and remembered, and an open airport leaves nothing to switch. */
+export const GlobeAndFlat: Story = {
+  parameters: { opensOnGlobe: true },
+  globals: LAPTOP,
+  play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     const globe = () => canvasElement.querySelector(".airport-globe");
-    await waitFor(() => expect(globe()).toHaveAttribute("data-shown", "true"));
+    await waitFor(() => expect(globe()?.querySelector("canvas")).toBeVisible(), PATIENTLY);
     await userEvent.click(canvas.getByRole("button", { name: "Show a flat map" }));
     await waitFor(() => expect(globe()).toBeNull());
-    await expect(window.localStorage.getItem("map-projection")).toBe("flat");
+    await expect(window.localStorage.getItem(PROJECTION_KEY)).toBe("flat");
     await userEvent.click(canvas.getByRole("button", { name: "Show the globe" }));
-    await waitFor(() => expect(globe()).toHaveAttribute("data-shown", "true"));
+    await waitFor(() => expect(globe()).toHaveAttribute("data-shown", "true"), PATIENTLY);
 
     await userEvent.type(canvas.getByLabelText("Search airports"), "waw{Enter}");
-    await waitFor(() => expect(globe()).toHaveAttribute("data-shown", "false"));
+    await waitFor(() => expect(globe()).toHaveAttribute("data-shown", "false"), PATIENTLY);
     await expect(canvas.queryByRole("button", { name: "Show a flat map" })).toBeNull();
     await userEvent.click(await canvas.findByRole("link", { name: "Close the airport" }));
-    await waitFor(() => expect(globe()).toHaveAttribute("data-shown", "true"));
-    window.localStorage.removeItem("map-projection");
+    await waitFor(() => expect(globe()).toHaveAttribute("data-shown", "true"), PATIENTLY);
   },
 };
 
