@@ -196,6 +196,22 @@ export const DescentZoomedByHand: Story = {
   },
 };
 
+/** A device that draws only a few frames a second isn't kept waiting: it is taken to the airport after a few seconds. */
+export const DescentOnASlowDevice: Story = {
+  args: { ...LINKED, isLoaded: true },
+  beforeEach: () => {
+    const original = window.requestAnimationFrame;
+    window.requestAnimationFrame = (callback) => window.setTimeout(() => callback(performance.now()), 200);
+    return () => {
+      window.requestAnimationFrame = original;
+    };
+  },
+  play: async () => {
+    await waitFor(() => expect(zoom()).toBeGreaterThan(5.5), SLOW);
+    await waitFor(expectLanded, { timeout: 6500 });
+  },
+};
+
 /** Someone who asked for less motion gets the airport at once. */
 export const WithoutMotion: Story = {
   args: { ...LINKED, isLoaded: true },

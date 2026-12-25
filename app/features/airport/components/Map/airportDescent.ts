@@ -44,6 +44,10 @@ const LONGEST_WAIT_FOR_BASEMAP_S = 1.2;
 const LONGEST_WAIT_AT_START_S = 0.6;
 /** A frame that took longer, or a tab in the background, holds the descent up instead of making it jump. */
 const LONGEST_STEP_S = 1 / 30;
+/** So a slow device would take far longer to come down. After this long it is taken to the airport at once. */
+const LONGEST_DESCENT_S = 5;
+/** What a frame counts for at most in the waiting times, so a tab in the background doesn't use them up. */
+const LONGEST_FRAME_S = 1;
 /** Levels a second at which nobody sees the map stand still for a moment. */
 const ALL_BUT_STILL = 0.15;
 /** Where the names come up, while the map settles. */
@@ -96,6 +100,7 @@ export function descendTo(map: L.Map, { airport, fit, onDraw, onOver, onCutShort
   let stage: "hidden" | "high" | "drawing" | "under way" = "hidden";
   let framesToDraw = 0;
   let waited = 0;
+  let descended = 0;
   let lastFrameAt: number | null = null;
   let frame = 0;
 
@@ -178,7 +183,8 @@ export function descendTo(map: L.Map, { airport, fit, onDraw, onOver, onCutShort
   };
 
   const step = (now: number) => {
-    const seconds = lastFrameAt === null ? 0 : Math.min((now - lastFrameAt) / 1000, LONGEST_STEP_S);
+    const elapsed = lastFrameAt === null ? 0 : Math.min((now - lastFrameAt) / 1000, LONGEST_FRAME_S);
+    const seconds = Math.min(elapsed, LONGEST_STEP_S);
     lastFrameAt = now;
 
     if (stage === "drawing") {
@@ -189,7 +195,7 @@ export function descendTo(map: L.Map, { airport, fit, onDraw, onOver, onCutShort
     }
 
     if (stage !== "under way") {
-      waited += seconds;
+      waited += elapsed;
       if (stage === "hidden" && (isBasemapDrawn(map) || waited > LONGEST_WAIT_FOR_BASEMAP_S)) {
         stage = "high";
         waited = 0;
@@ -210,7 +216,14 @@ export function descendTo(map: L.Map, { airport, fit, onDraw, onOver, onCutShort
 
     const target = landing?.zoom ?? WAITING_ZOOM;
     zoom = glideTowards(zoom, target, seconds);
-    if (landing !== null) shift = glideTowards(shift, 1, seconds);
+    if (landing !== null) {
+      shift = glideTowards(shift, 1, seconds);
+      descended += elapsed;
+      if (descended > LONGEST_DESCENT_S) {
+        zoom = { value: target, velocity: 0 };
+        shift = { value: 1, velocity: 0 };
+      }
+    }
     const isThere = Math.abs(zoom.value - target) < CLOSE_ENOUGH;
 
     if (landing !== null && isThere && Math.abs(shift.value - 1) < CLOSE_ENOUGH) {
