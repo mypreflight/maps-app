@@ -1,13 +1,6 @@
 import type L from "leaflet";
 import { useEffect, useLayoutEffect, useRef } from "react";
-import {
-  WHEEL_GLIDE_MS,
-  type WheelKind,
-  wheelGlide,
-  wheelKind,
-  wheelPixels,
-  wheelZoomChange,
-} from "~/shared/lib/wheelZoom";
+import { createWheelGlide } from "~/shared/lib/wheelGlide";
 
 type Redraw = "every-frame" | "on-rest";
 
@@ -23,19 +16,13 @@ type GlidingMap = L.Map & {
 type Held = {
   point: L.Point;
   position: L.LatLng;
+  mapCenter: L.LatLng;
 };
 
 type WheelZoomOptions = {
   redraw?: Redraw;
   around?: () => L.Point | null;
   onZoom?: (zoom: number) => void;
-};
-
-type Glide = {
-  from: number;
-  to: number;
-  startedAt: number;
-  around: L.Point;
 };
 
 export function useMapWheelZoom(map: L.Map, options: WheelZoomOptions = {}) {
@@ -47,12 +34,7 @@ export function useMapWheelZoom(map: L.Map, options: WheelZoomOptions = {}) {
 
   useEffect(() => {
     const container = map.getContainer();
-    let pendingPixels = 0;
-    let kind: WheelKind | null = null;
-    let lastEventAt = Number.NEGATIVE_INFINITY;
     let cursor = map.getSize().divideBy(2);
-    let glide: Glide | null = null;
-    let frame = 0;
 
     let held: Held | null = null;
     let drawnZoom = map.getZoom();
@@ -71,11 +53,12 @@ export function useMapWheelZoom(map: L.Map, options: WheelZoomOptions = {}) {
         drawnZoom = map.getZoom();
         gliding._moveStart(true, false);
       }
-      if (held === null || held.point.distanceTo(around) > 1) {
-        held = { point: around, position: map.containerPointToLatLng(around) };
-      }
-      const center = map.project(held.position, zoom).subtract(around).add(map.getSize().divideBy(2));
+      const isStillHeld = held?.mapCenter.equals(map.getCenter()) && held.point.distanceTo(around) <= 1;
+      const { point, position } =
+        held !== null && isStillHeld ? held : { point: around, position: map.containerPointToLatLng(around) };
+      const center = map.project(position, zoom).subtract(around).add(map.getSize().divideBy(2));
       gliding._move(map.unproject(center, zoom), zoom);
+      held = { point, position, mapCenter: map.getCenter() };
       window.clearTimeout(restTimer);
       restTimer = window.setTimeout(rest, REST_MS);
     };
@@ -91,54 +74,31 @@ export function useMapWheelZoom(map: L.Map, options: WheelZoomOptions = {}) {
       latest.current.onZoom?.(limited);
     };
 
-    const step = (now: number) => {
-      frame = 0;
+    const glide = createWheelGlide({
+      container,
+      onWheel: (event) => {
+        cursor = map.mouseEventToContainerPoint(event);
+      },
+      room: () => ({
+        levelsIn: Math.max(0, map.getMaxZoom() - map.getZoom()),
+        levelsOut: Math.max(0, map.getZoom() - map.getMinZoom()),
+      }),
+      zoomBy: (levels) => zoomTo(map.getZoom() + levels, anchor()),
+    });
 
-      if (pendingPixels !== 0) {
-        const target = (glide?.to ?? map.getZoom()) + wheelZoomChange(pendingPixels, kind ?? "trackpad");
-        pendingPixels = 0;
-
-        if (kind === "wheel") {
-          glide = { from: map.getZoom(), to: target, startedAt: now, around: anchor() };
-        } else {
-          glide = null;
-          zoomTo(target, anchor());
-        }
-      }
-
-      if (glide !== null) {
-        const progress = Math.min((now - glide.startedAt) / WHEEL_GLIDE_MS, 1);
-        zoomTo(glide.from + (glide.to - glide.from) * wheelGlide(progress), glide.around);
-
-        if (progress < 1) {
-          frame = window.requestAnimationFrame(step);
-        } else {
-          glide = null;
-        }
-      }
-    };
-
-    const onWheel = (event: WheelEvent) => {
-      event.preventDefault();
-      const pixels = wheelPixels(event);
-      if (pixels === 0) return;
-
-      const now = performance.now();
-      kind = wheelKind(pixels, now - lastEventAt, kind);
-      lastEventAt = now;
-      cursor = map.mouseEventToContainerPoint(event);
-      pendingPixels += pixels;
-
-      if (frame === 0) frame = window.requestAnimationFrame(step);
+    const giveWay = () => {
+      glide.stop();
+      window.clearTimeout(restTimer);
+      held = null;
     };
 
     map.scrollWheelZoom.disable();
-    container.addEventListener("wheel", onWheel, { passive: false });
+    map.on("zoomanim", giveWay);
 
     return () => {
-      window.cancelAnimationFrame(frame);
+      glide.remove();
       window.clearTimeout(restTimer);
-      container.removeEventListener("wheel", onWheel);
+      map.off("zoomanim", giveWay);
     };
   }, [map]);
 }

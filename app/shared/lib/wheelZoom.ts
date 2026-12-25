@@ -1,6 +1,8 @@
 export const WHEEL_ZOOM_RATE = 1 / 700;
 export const TRACKPAD_ZOOM_RATE = 1 / 160;
-export const WHEEL_GLIDE_MS = 200;
+const INERTIA_MS: Record<WheelKind, number> = { wheel: 120, trackpad: 80 };
+const SETTLED_LEVELS = 0.001;
+const MOST_LEVELS_PER_FRAME = 0.9;
 
 const WHEEL_NOTCH_PIXELS = 4.000244140625;
 const LINE_PIXELS = 40;
@@ -31,6 +33,34 @@ export function wheelZoomChange(pixels: number, kind: WheelKind): number {
   return pixels < 0 ? levels : -levels;
 }
 
-export function wheelGlide(progress: number): number {
-  return 1 - (1 - progress) ** 3;
+export type ZoomGlide = {
+  levelsLeft: number;
+  levelsPerMs: number;
+};
+
+export const RESTING_GLIDE: ZoomGlide = { levelsLeft: 0, levelsPerMs: 0 };
+
+export function isResting({ levelsLeft, levelsPerMs }: ZoomGlide): boolean {
+  return levelsLeft === 0 && levelsPerMs === 0;
+}
+
+export function advanceGlide({ levelsLeft, levelsPerMs }: ZoomGlide, elapsedMs: number, kind: WheelKind): ZoomGlide {
+  const stiffness = 2 / INERTIA_MS[kind];
+  const fastestWithoutOvershoot = stiffness * levelsLeft;
+  const isTooFast = levelsPerMs * levelsLeft >= 0 && Math.abs(levelsPerMs) > Math.abs(fastestWithoutOvershoot);
+  const speed = isTooFast ? fastestWithoutOvershoot : levelsPerMs;
+  const decay = Math.exp(-stiffness * elapsedMs);
+  const drift = (speed - stiffness * levelsLeft) * elapsedMs;
+  const next = { levelsLeft: (levelsLeft - drift) * decay, levelsPerMs: (speed - stiffness * drift) * decay };
+  const isSettled =
+    Math.abs(next.levelsLeft) < SETTLED_LEVELS && Math.abs(next.levelsPerMs) < SETTLED_LEVELS * stiffness;
+
+  return isSettled ? RESTING_GLIDE : next;
+}
+
+export function trackpadPixels(levels: number): number {
+  const distance = Math.min(Math.abs(levels), MOST_LEVELS_PER_FRAME);
+  const pixels = -Math.log(MAX_SCALE_PER_FRAME / 2 ** distance - 1) / TRACKPAD_ZOOM_RATE;
+
+  return levels > 0 ? -pixels : pixels;
 }
