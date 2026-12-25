@@ -1,8 +1,10 @@
 import L from "leaflet";
+import type { Map as GlMap } from "maplibre-gl";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { MapContainer } from "react-leaflet";
 import { useLocation, useNavigate } from "react-router";
 import { SITE_HEADING, SITE_HEADLINE } from "~/consts";
+import { AirportGlobe } from "~/features/airport/components/Map/AirportGlobe";
 import { AirportLayer } from "~/features/airport/components/Map/AirportLayer";
 import { AirportMarkers } from "~/features/airport/components/Map/AirportMarkers";
 import { MapActions } from "~/features/airport/components/Map/MapActions";
@@ -19,12 +21,14 @@ import { AirportSummary } from "~/features/airport/components/Panel/AirportSumma
 import { PanelHeader } from "~/features/airport/components/Panel/PanelHeader";
 import { useAirportDrawing } from "~/features/airport/hooks/useAirportDrawing";
 import { useAirportMarkers } from "~/features/airport/hooks/useAirportMarkers";
+import { useMapProjection } from "~/features/airport/hooks/useMapProjection";
 import { useMapTurnGestures } from "~/features/airport/hooks/useMapTurn";
 import type { AirportMarker } from "~/features/airport/model/airport.model";
 import { airportBounds } from "~/features/airport/model/calculation/airportBounds.calculation";
 import { bestMatch, findByCode, searchAirports } from "~/features/airport/model/calculation/airportSearch.calculation";
 import { countLayers } from "~/features/airport/model/calculation/layerCounts.calculation";
 import { DEFAULT_LAYERS, type MapLayer } from "~/features/airport/model/mapLayer.model";
+import { MapProjection } from "~/features/airport/model/mapProjection.model";
 import { airportTitle } from "~/features/airport/model/mapper/airportHead.mapper";
 import { countAirports } from "~/features/airport/model/mapper/airportText.mapper";
 import { AirportZoomStages } from "~/features/airport-map/components/AirportZoomStages";
@@ -59,6 +63,11 @@ export function AirportMapPage({ code }: Props) {
   const [map, setMap] = useState<L.Map | null>(null);
   const [frame, setFrame] = useState<HTMLElement | null>(null);
   useMapTurnGestures(map, frame);
+  const [projection, setProjection] = useMapProjection();
+  const [isProjectionChosen, setIsProjectionChosen] = useState(false);
+  const [canDrawGlobe, setCanDrawGlobe] = useState(true);
+  const [globe, setGlobe] = useState<GlMap | null>(null);
+  const isGlobeWanted = canDrawGlobe && projection === MapProjection.Globe;
   const [layers, setLayers] = useState<MapLayer[]>(DEFAULT_LAYERS);
 
   const known = airports ?? NO_AIRPORTS;
@@ -112,6 +121,15 @@ export function AirportMapPage({ code }: Props) {
     [navigate],
   );
 
+  const giveUpGlobe = useCallback(() => setCanDrawGlobe(false), []);
+
+  const changeProjection = (next: MapProjection) => {
+    setIsProjectionChosen(true);
+    setProjection(next);
+  };
+  /** Up close the two are the same, so an open airport leaves nothing to switch. */
+  const switchable = canDrawGlobe && code === null ? projection : null;
+
   const openAirport = useCallback(({ icaoCode }: AirportMarker) => navigate(`/${icaoCode}`), [navigate]);
 
   const openBestMatch = useCallback(() => {
@@ -138,10 +156,12 @@ export function AirportMapPage({ code }: Props) {
       setIsSearchOpen(false);
       searchInput.current?.blur();
     };
-    const container = map.getContainer();
-    container.addEventListener("pointerdown", close);
-    return () => container.removeEventListener("pointerdown", close);
-  }, [map, isSearchOpen, isSearching]);
+    const surfaces = [map.getContainer(), ...(globe === null ? [] : [globe.getContainer()])];
+    for (const surface of surfaces) surface.addEventListener("pointerdown", close);
+    return () => {
+      for (const surface of surfaces) surface.removeEventListener("pointerdown", close);
+    };
+  }, [map, globe, isSearchOpen, isSearching]);
 
   const changeQuery = (next: string) => {
     setQuery(next);
@@ -202,14 +222,24 @@ export function AirportMapPage({ code }: Props) {
           <AirportZoomStages bounds={NO_BOUNDS} />
         )}
       </MapContainer>
-      <ZoomControl map={map} />
-      <MapActions />
+      {map !== null && isGlobeWanted && (
+        <AirportGlobe
+          map={map}
+          airports={known}
+          isFirstView={!isProjectionChosen && code === null}
+          onOpen={openAirport}
+          onShownChange={setGlobe}
+          onFail={giveUpGlobe}
+        />
+      )}
+      <ZoomControl map={map} globe={globe} />
+      <MapActions projection={switchable} onProjectionChange={changeProjection} />
       <MapCredits />
       {open === null && <h1 className="sr-only">{SITE_HEADING}</h1>}
       <AirportPanel
         header={header}
         summary={inSummary === null ? null : <AirportSummary airport={inSummary} />}
-        controls={<SheetControls map={map} />}
+        controls={<SheetControls map={map} projection={switchable} onProjectionChange={changeProjection} />}
         hasSheet={open !== null || haveAirportsFailed || isAwaitingAirport}
         isExpanded={isExpanded || mustShowBody}
         onExpandedChange={setIsExpanded}

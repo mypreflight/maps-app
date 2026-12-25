@@ -204,6 +204,29 @@ export const PhoneWithoutAirports: Story = {
 
 const LAPTOP = { viewport: { value: "laptop" } };
 
+/** The site opens on the globe. The flat map is one press away and remembered, and an open airport leaves nothing to switch. */
+export const GlobeAndFlat: Story = {
+  globals: LAPTOP,
+  play: async ({ canvasElement }) => {
+    window.localStorage.removeItem("map-projection");
+    const canvas = within(canvasElement);
+    const globe = () => canvasElement.querySelector(".airport-globe");
+    await waitFor(() => expect(globe()).toHaveAttribute("data-shown", "true"));
+    await userEvent.click(canvas.getByRole("button", { name: "Show a flat map" }));
+    await waitFor(() => expect(globe()).toBeNull());
+    await expect(window.localStorage.getItem("map-projection")).toBe("flat");
+    await userEvent.click(canvas.getByRole("button", { name: "Show the globe" }));
+    await waitFor(() => expect(globe()).toHaveAttribute("data-shown", "true"));
+
+    await userEvent.type(canvas.getByLabelText("Search airports"), "waw{Enter}");
+    await waitFor(() => expect(globe()).toHaveAttribute("data-shown", "false"));
+    await expect(canvas.queryByRole("button", { name: "Show a flat map" })).toBeNull();
+    await userEvent.click(await canvas.findByRole("link", { name: "Close the airport" }));
+    await waitFor(() => expect(globe()).toHaveAttribute("data-shown", "true"));
+    window.localStorage.removeItem("map-projection");
+  },
+};
+
 /** A wide map has no list until something is typed. The results give way to the airport, and closing it clears the map. */
 export const WideSearch: Story = {
   globals: LAPTOP,

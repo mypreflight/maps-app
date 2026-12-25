@@ -16,3 +16,15 @@ export const WIDE_PADDING: MapPadding = { topLeft: [440, 84], bottomRight: [40, 
 export const WIDE_START_PADDING: MapPadding = { topLeft: [40, 84], bottomRight: [40, 48] };
 export const PHONE_START_PADDING: MapPadding = { topLeft: [16, 72], bottomRight: [16, 72] };
 export const PHONE_AIRPORT_PADDING: MapPadding = { topLeft: [16, 72], bottomRight: [16, 248] };
+
+export type GlobeStart = {
+  center: [number, number];
+  /** How much of the screen's height the globe's radius takes. */
+  radiusPerHeight: number;
+};
+
+/** Where the globe opens: Europe in the middle, and enough of the edge to see that it is round. */
+export const GLOBE_START: Record<"landscape" | "portrait", GlobeStart> = {
+  landscape: { center: [12, 42], radiusPerHeight: 0.6 },
+  portrait: { center: [12, 42], radiusPerHeight: 0.43 },
+};

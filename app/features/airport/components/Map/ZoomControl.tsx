@@ -1,4 +1,5 @@
 import L from "leaflet";
+import type { Map as GlMap } from "maplibre-gl";
 import type { ReactNode } from "react";
 import { LuMinus, LuPlus } from "react-icons/lu";
 import { twMerge } from "tailwind-merge";
@@ -6,6 +7,8 @@ import { CompassButton } from "~/features/airport/components/Map/CompassButton";
 import { ROUND_BUTTON } from "~/features/airport/components/Map/roundButton";
 import { WIDE_PADDING } from "~/features/airport/model/mapView.model";
 import { frameSize, frameToContainerPoint } from "~/shared/lib/mapTurn";
+
+const GLOBE_STEP_MS = 250;
 
 type StepProps = {
   label: string;
@@ -28,14 +31,20 @@ function ZoomStep({ label, onClick, children }: StepProps) {
 
 type Props = {
   map: L.Map | null;
+  /** While the globe is what someone sees, the buttons move it. */
+  globe?: GlMap | null;
   panelWidth?: number;
   className?: string;
 };
 
 /** Beside the map, not in it, so that it stays put while the map turns. */
-export function ZoomControl({ map, panelWidth = WIDE_PADDING.topLeft[0], className }: Props) {
+export function ZoomControl({ map, globe = null, panelWidth = WIDE_PADDING.topLeft[0], className }: Props) {
   /** Around the middle of what the panel leaves free, which is where the airport is. */
   const zoomBy = (steps: number) => {
+    if (globe !== null) {
+      globe.easeTo({ zoom: globe.getZoom() + steps, duration: GLOBE_STEP_MS });
+      return;
+    }
     if (map === null) return;
     const { x, y } = frameSize(map);
     const middle = frameToContainerPoint(map, L.point((panelWidth + x) / 2, y / 2));

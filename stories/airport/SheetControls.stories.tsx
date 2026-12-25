@@ -1,11 +1,11 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, within } from "storybook/test";
+import { expect, fn, within } from "storybook/test";
 import { SheetControls } from "~/features/airport/components/Map/SheetControls";
 
 const meta = {
   title: "Map/Sheet controls",
   component: SheetControls,
-  args: { map: null },
+  args: { map: null, projection: "globe", onProjectionChange: fn() },
   globals: { viewport: { value: "iphone14" } },
   decorators: [
     (Story) => (
@@ -24,6 +24,7 @@ export const Default: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await expect(canvas.getByRole("button", { name: /Switch to/ })).toBeVisible();
+    await expect(canvas.getByRole("button", { name: "Show a flat map" })).toBeVisible();
     await expect(canvas.queryByRole("button", { name: "Turn north up" })).toBeNull();
   },
 };

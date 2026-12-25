@@ -110,3 +110,19 @@
     transition: none;
   }
 }
+
+/* The globe lies over the flat map, and gives way to it where both draw the same picture. */
+.airport-globe {
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    opacity 200ms ease-out,
+    visibility 200ms;
+}
+.airport-globe[data-shown="true"] {
+  opacity: 1;
+  visibility: visible;
+}
+.airport-globe .airport-marker {
+  --chart-airport-name-shown: 0;
+}
