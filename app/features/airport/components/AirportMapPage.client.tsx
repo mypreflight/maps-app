@@ -273,7 +273,10 @@ export function AirportMapPage({ code, builtAirport = null }: Props) {
             />
           </div>
         ) : (
-          <AirportDetails notice={inSheet !== null && inSheet.chart.taxiways.length === 0 ? WITHOUT_TAXIWAYS : null}>
+          <AirportDetails
+            airport={inSummary}
+            notice={inSheet !== null && inSheet.chart.taxiways.length === 0 ? WITHOUT_TAXIWAYS : null}
+          >
             <AirportDetailsBody
               counts={inSheet === null ? null : countLayers(inSheet.records)}
               hasFailed={hasFailed}
