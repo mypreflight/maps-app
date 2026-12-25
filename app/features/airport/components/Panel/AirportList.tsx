@@ -1,8 +1,7 @@
-import { Link } from "react-router";
 import { twMerge } from "tailwind-merge";
+import { AirportRow } from "~/features/airport/components/Panel/AirportRow";
 import type { AirportMarker } from "~/features/airport/model/airport.model";
 import { groupByQuality } from "~/features/airport/model/calculation/airportSearch.calculation";
-import { airportPlace } from "~/features/airport/model/mapper/airportText.mapper";
 
 type GroupProps = {
   title: string;
@@ -27,20 +26,7 @@ function AirportGroup({ title, isFlagship, airports }: GroupProps) {
       </h2>
       <ul>
         {airports.map((airport) => (
-          <li key={airport.id}>
-            <Link
-              to={`/${airport.icaoCode}`}
-              className="flex min-h-12 items-center gap-3 rounded-lg px-2 py-1.5 text-sm hover:bg-gray-100 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-indigo-500 dark:hover:bg-gray-800"
-            >
-              <span className="w-11 shrink-0 font-mono font-medium text-gray-900 dark:text-white">
-                {airport.icaoCode}
-              </span>
-              <span className="flex min-w-0 flex-1 flex-col">
-                <span className="truncate text-gray-900 dark:text-white">{airport.name}</span>
-                <span className="truncate text-xs text-gray-500 dark:text-gray-400">{airportPlace(airport)}</span>
-              </span>
-            </Link>
-          </li>
+          <AirportRow key={airport.id} airport={airport} code={airport.icaoCode} />
         ))}
       </ul>
     </section>

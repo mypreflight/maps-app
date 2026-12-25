@@ -1,3 +1,4 @@
+import { useRef } from "react";
 import { SITE_HEADING } from "~/consts";
 import { StatusBarShade } from "~/features/airport/components/Map/StatusBarShade";
 import { AirportDetails } from "~/features/airport/components/Panel/AirportDetails";
@@ -19,14 +20,17 @@ const ignore = () => undefined;
 
 /** The page as it is built, before the map runs: the panel with what the airport has. Search engines read this. */
 export function BuiltPage({ data }: Props) {
+  const searchInput = useRef<HTMLInputElement>(null);
   const facts = data?.facts ?? null;
   const airports = data === null || data.airports.length === 0 ? null : data.airports;
   const count = airports === null ? null : countAirports(airports.length);
   const header = (
     <PanelHeader
+      inputRef={searchInput}
       query=""
       onQueryChange={ignore}
       onQuerySubmit={ignore}
+      onClear={ignore}
       isSearchOpen={false}
       onSearchOpenChange={ignore}
       status={count}
@@ -49,7 +53,14 @@ export function BuiltPage({ data }: Props) {
       >
         {facts === null ? (
           <div className="px-2 pb-3">
-            <AirportListBody airports={airports} query="" hasFailed={false} onRetry={ignore} />
+            <AirportListBody
+              airports={airports}
+              known={airports ?? []}
+              query=""
+              hasFailed={false}
+              onRetry={ignore}
+              onClear={ignore}
+            />
           </div>
         ) : (
           <AirportDetails notice={null}>

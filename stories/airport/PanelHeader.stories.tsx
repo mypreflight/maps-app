@@ -6,9 +6,11 @@ const meta = {
   title: "Panel/Header",
   component: PanelHeader,
   args: {
+    inputRef: { current: null },
     query: "",
     onQueryChange: fn(),
     onQuerySubmit: fn(),
+    onClear: fn(),
     isSearchOpen: false,
     onSearchOpenChange: fn(),
     status: "82 airports in view, 52 flagship",
@@ -31,7 +33,7 @@ export const Searching: Story = {
   args: { query: "warsaw", status: "1 airport found, 1 flagship" },
   play: async ({ canvasElement, args }) => {
     await userEvent.click(within(canvasElement).getByRole("button", { name: "Clear search" }));
-    await expect(args.onQueryChange).toHaveBeenCalledWith("");
+    await expect(args.onClear).toHaveBeenCalled();
   },
 };
 
