@@ -8,26 +8,92 @@
   --airport-marker-paper: #111827;
   --airport-marker-ink: #9ca3af;
 }
-.airport-marker-dot {
-  box-sizing: border-box;
-  width: 10.5px;
-  height: 10.5px;
-  border: 1.5px solid var(--airport-marker-ink);
-  border-radius: 50%;
-  background: var(--airport-marker-paper);
+.airport-marker:hover {
+  --airport-marker-ink: #6875f5;
 }
-.airport-marker-flagship .airport-marker-dot {
-  background: var(--airport-marker-ink);
+
+/*
+ * What an airport is says which shape it has, and its passengers how wide it is. `--near` and `--far` are its width in
+ * pixels close up and far out, and `--airport-icon-growth` goes from 0 to 1 between the two. The globe draws the same
+ * icons in `globeStyle.mapper.ts`.
+ */
+.airport-icon {
+  --width: calc((var(--far) + (var(--near) - var(--far)) * var(--airport-icon-growth, 1)) * 1px);
+  --line: min(1.5px, calc(var(--width) / 4));
+  width: 20px;
+  height: 20px;
+  overflow: visible;
 }
-.airport-marker:hover .airport-marker-dot {
-  border-color: #6875f5;
+.airport-icon-ring {
+  r: calc((var(--width) - var(--line)) / 2);
+  fill: var(--airport-marker-paper);
+  stroke: var(--airport-marker-ink);
+  stroke-width: var(--line);
 }
+.airport-icon-core {
+  r: calc(var(--width) / 4);
+  fill: var(--airport-marker-ink);
+}
+.airport-icon-disc {
+  r: calc(var(--width) / 2);
+  fill: var(--airport-marker-ink);
+  stroke: var(--airport-marker-paper);
+  stroke-width: 1.6px;
+  paint-order: stroke;
+}
+.airport-icon-diamond {
+  --side: calc(var(--width) * 0.7071);
+  x: calc(var(--side) / -2);
+  y: calc(var(--side) / -2);
+  width: var(--side);
+  height: var(--side);
+  rotate: 45deg;
+  fill: var(--airport-marker-paper);
+  stroke: var(--airport-marker-ink);
+  stroke-width: var(--line);
+  stroke-linejoin: round;
+}
+.airport-type-icon {
+  --near: 12;
+  --far: 12;
+  --airport-marker-paper: transparent;
+  --airport-marker-ink: currentColor;
+  width: 14px;
+  height: 14px;
+}
+
+/* The code stands on the first side of the icon where it covers nothing. `airportLabels.calculation.ts` knows its size. */
 .airport-marker-label {
-  top: calc(50% + 3px);
+  --reach: calc(var(--near) * 0.5px);
+  top: 50%;
   left: 50%;
+}
+.airport-marker-label-below {
+  transform: translate(-50%, calc(var(--reach) + 1px));
+}
+.airport-marker-label-above {
+  transform: translate(-50%, calc(-100% - var(--reach) - 1px));
+}
+.airport-marker-label-right {
+  align-items: flex-start;
+  transform: translate(calc(var(--reach) + 3px), -50%);
+}
+.airport-marker-label-left {
+  align-items: flex-end;
+  transform: translate(calc(-100% - var(--reach) - 3px), -50%);
 }
 .airport-marker-label .chart-far-label__name {
   pointer-events: none;
+}
+
+/* A little smaller than in the app, because here they stand close together. The label of an open airport is the same. */
+.airport-chart .chart-far-label,
+.airport-chart .chart-far-label__code {
+  font-size: 10.5px;
+  line-height: 13px;
+}
+.airport-chart .chart-far-label__name {
+  height: calc(13px * var(--chart-airport-name-shown, 1));
 }
 .airport-chart .chart-far-label {
   text-shadow:
@@ -132,10 +198,10 @@
 .airport-map-descending .airport-marker.airport-marker-drawn {
   animation: none;
 }
-.airport-map-descending .airport-marker-drawn .airport-marker-dot {
+.airport-map-descending .airport-marker-drawn .airport-marker-icon {
   opacity: calc(1 - var(--chart-outline-shown, 0));
 }
-.airport-map-drawing .airport-marker-drawn .airport-marker-dot {
+.airport-map-drawing .airport-marker-drawn .airport-marker-icon {
   opacity: 1;
 }
 .airport-map-landing .leaflet-marker-icon:not(.airport-marker) {

@@ -1,4 +1,5 @@
-import { type AirportMarker, DataQuality } from "~/features/airport/model/airport.model";
+import type { AerodromeType, AirportMarker } from "~/features/airport/model/airport.model";
+import { AERODROME_TYPES, bySignificance } from "~/features/airport/model/calculation/airportSignificance.calculation";
 
 const MARKS = /\p{Diacritic}/gu;
 
@@ -6,9 +7,10 @@ const MARKS = /\p{Diacritic}/gu;
 const PLAIN_LETTERS: Record<string, string> = { ł: "l", ø: "o", đ: "d", ı: "i", ß: "ss", æ: "ae", œ: "oe" };
 const LETTERS_WITHOUT_MARKS = /[łøđıßæœ]/g;
 
-export type AirportGroups = {
-  flagship: AirportMarker[];
-  others: AirportMarker[];
+export type AirportGroup = {
+  /** Null for the airports nobody has sorted yet. */
+  type: AerodromeType | null;
+  airports: AirportMarker[];
 };
 
 /** Small letters without marks, the way a search compares names. */
@@ -43,17 +45,10 @@ export function bestMatch(found: AirportMarker[], query: string): AirportMarker 
   return findByCode(found, query) ?? (found.length === 1 ? found[0] : null);
 }
 
-export function isFlagship({ dataQuality }: AirportMarker): boolean {
-  return dataQuality === DataQuality.Flagship;
-}
-
-/** The airports Operations grade Flagship come first. */
-export function groupByQuality(airports: AirportMarker[]): AirportGroups {
-  const byCity = airports.toSorted(
-    (a, b) => a.city.name.localeCompare(b.city.name, "en") || a.icaoCode.localeCompare(b.icaoCode, "en"),
-  );
-  return {
-    flagship: byCity.filter(isFlagship),
-    others: byCity.filter((airport) => !isFlagship(airport)),
-  };
+/** The most significant kind of airport first, and the busiest first in each. A kind with no airport is left out. */
+export function groupByType(airports: AirportMarker[]): AirportGroup[] {
+  const sorted = airports.toSorted(bySignificance);
+  return [...AERODROME_TYPES, null]
+    .map((type) => ({ type, airports: sorted.filter(({ aerodromeType }) => (aerodromeType ?? null) === type) }))
+    .filter((group) => group.airports.length > 0);
 }

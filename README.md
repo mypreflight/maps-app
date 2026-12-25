@@ -12,7 +12,8 @@ and it is drawn with **MyPreflight Map**, the renderer of the [web app][repo-app
 gates and buildings, in light and dark. There is nothing to sign in to.
 
 - Each airport has its own address, by ICAO or IATA code: [maps.mypreflight.io/EPWA](https://maps.mypreflight.io/EPWA).
-- Flagship airports, the ones we have worked on most, are listed first.
+- The icon says what an airport is: an international hub, a commercial or local airport, or one mostly for business jets.
+  Busier airports have larger icons.
 - Runways, terminals, stands and gates can be switched on and off. Gates start switched off.
 
 For flight simulation only.

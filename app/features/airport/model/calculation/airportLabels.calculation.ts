@@ -1,11 +1,16 @@
 import type { AirportMarker } from "~/features/airport/model/airport.model";
-import { isFlagship } from "~/features/airport/model/calculation/airportSearch.calculation";
+import { airportIcon, bySignificance } from "~/features/airport/model/calculation/airportSignificance.calculation";
 
 export type PlacedAirport = {
   airport: AirportMarker;
   x: number;
   y: number;
 };
+
+/** Where a label stands beside its icon, in the order the places are tried. */
+const LABEL_SIDES = ["below", "above", "right", "left"] as const;
+
+export type LabelSide = (typeof LABEL_SIDES)[number];
 
 type Box = {
   left: number;
@@ -14,21 +19,35 @@ type Box = {
   bottom: number;
 };
 
-const DOT_RADIUS = 6;
-const LABEL_GAP = 9;
-const LINE_HEIGHT = 16;
-const CODE_WIDTH = 36;
-const NAME_LETTER_WIDTH = 6.5;
+/** The sizes of `.airport-marker-label` in `airport-markers.css`. */
+const LINE_HEIGHT = 13;
+const CODE_WIDTH = 30;
+const NAME_LETTER_WIDTH = 5.8;
+const GAP_ABOVE_AND_BELOW = 1;
+const GAP_BESIDE = 3;
 const CELL_SIZE = 128;
 
-function dotBox({ x, y }: PlacedAirport): Box {
-  return { left: x - DOT_RADIUS, right: x + DOT_RADIUS, top: y - DOT_RADIUS, bottom: y + DOT_RADIUS };
+function iconBox({ airport, x, y }: PlacedAirport): Box {
+  const radius = airportIcon(airport).near / 2;
+  return { left: x - radius, right: x + radius, top: y - radius, bottom: y + radius };
 }
 
-function labelBox({ airport, x, y }: PlacedAirport, showsNames: boolean): Box {
+function labelBox({ airport, x, y }: PlacedAirport, icon: Box, side: LabelSide, showsNames: boolean): Box {
   const width = showsNames ? Math.max(CODE_WIDTH, airport.name.length * NAME_LETTER_WIDTH) : CODE_WIDTH;
-  const top = y + LABEL_GAP;
-  return { left: x - width / 2, right: x + width / 2, top, bottom: top + LINE_HEIGHT * (showsNames ? 2 : 1) };
+  const height = LINE_HEIGHT * (showsNames ? 2 : 1);
+  const left = {
+    below: x - width / 2,
+    above: x - width / 2,
+    right: icon.right + GAP_BESIDE,
+    left: icon.left - GAP_BESIDE - width,
+  };
+  const top = {
+    below: icon.bottom + GAP_ABOVE_AND_BELOW,
+    above: icon.top - GAP_ABOVE_AND_BELOW - height,
+    right: y - height / 2,
+    left: y - height / 2,
+  };
+  return { left: left[side], right: left[side] + width, top: top[side], bottom: top[side] + height };
 }
 
 function overlap(a: Box, b: Box): boolean {
@@ -64,22 +83,23 @@ class BoxGrid {
   }
 }
 
-function byImportance({ airport: a }: PlacedAirport, { airport: b }: PlacedAirport): number {
-  return Number(isFlagship(b)) - Number(isFlagship(a)) || (a.icaoCode < b.icaoCode ? -1 : 1);
-}
-
-/** The airports whose label runs into no other dot or label. Flagship airports take their room first. */
-export function airportsWithLabel(placed: PlacedAirport[], showsNames: boolean): Set<string> {
+/**
+ * The airports whose label finds a place that covers no other icon or label, and the side of the icon it stands on. The
+ * most significant airports take their room first.
+ */
+export function placeLabels(placed: PlacedAirport[], showsNames: boolean): Map<string, LabelSide> {
   const taken = new BoxGrid();
-  const points = placed.toSorted(byImportance).map((point) => ({ point, dot: dotBox(point) }));
-  for (const { dot } of points) taken.add(dot);
-  const labelled = new Set<string>();
+  const points = placed
+    .toSorted((a, b) => bySignificance(a.airport, b.airport))
+    .map((point) => ({ point, icon: iconBox(point) }));
+  for (const { icon } of points) taken.add(icon);
+  const sides = new Map<string, LabelSide>();
 
-  for (const { point, dot } of points) {
-    const box = labelBox(point, showsNames);
-    if (taken.touches(box, dot)) continue;
-    taken.add(box);
-    labelled.add(point.airport.id);
+  for (const { point, icon } of points) {
+    const side = LABEL_SIDES.find((each) => !taken.touches(labelBox(point, icon, each, showsNames), icon));
+    if (side === undefined) continue;
+    taken.add(labelBox(point, icon, side, showsNames));
+    sides.set(point.airport.id, side);
   }
-  return labelled;
+  return sides;
 }

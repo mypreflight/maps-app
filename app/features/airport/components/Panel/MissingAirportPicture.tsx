@@ -1,4 +1,4 @@
-/** A folded map with a dashed ring where the airport should be: on the map a dot is an airport, so a gap is none. */
+/** A folded map with a dashed ring where the airport should be: on the map a circle is an airport, so a gap is none. */
 export function MissingAirportPicture() {
   return (
     <svg aria-hidden viewBox="0 0 160 96" fill="none" className="h-24 w-40 max-md:h-27 max-md:w-45">

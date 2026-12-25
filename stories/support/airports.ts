@@ -1,4 +1,4 @@
-import { type Airport, type AirportMarker, DataQuality } from "~/features/airport/model/airport.model";
+import { AerodromeType, type Airport, type AirportMarker } from "~/features/airport/model/airport.model";
 import type { AirportRecords } from "~/features/airport-map/model/airportMap.model";
 import { type GroundDetail, NO_GROUND_DETAIL } from "~/features/ground-detail/model/groundDetail.model";
 
@@ -11,7 +11,8 @@ export const warsaw: AirportMarker = {
   country: { code: "PL", name: "Poland" },
   timezone: "Europe/Warsaw",
   location: { latitude: 52.16575, longitude: 20.967123 },
-  dataQuality: DataQuality.Flagship,
+  aerodromeType: AerodromeType.InternationalHub,
+  annualPassengers: { count: 24_079_757, year: 2025, source: "Eurostat" },
 };
 
 export const dusseldorf: AirportMarker = {
@@ -23,7 +24,8 @@ export const dusseldorf: AirportMarker = {
   country: { code: "DE", name: "Germany" },
   timezone: "Europe/Berlin",
   location: { latitude: 51.289453, longitude: 6.766775 },
-  dataQuality: DataQuality.Flagship,
+  aerodromeType: AerodromeType.InternationalHub,
+  annualPassengers: { count: 21_010_008, year: 2025, source: "Eurostat" },
 };
 
 export const madeira: AirportMarker = {
@@ -35,7 +37,8 @@ export const madeira: AirportMarker = {
   country: { code: "PT", name: "Portugal" },
   timezone: "Atlantic/Madeira",
   location: { latitude: 32.697889, longitude: -16.774453 },
-  dataQuality: DataQuality.Low,
+  aerodromeType: AerodromeType.Commercial,
+  annualPassengers: { count: 5_390_975, year: 2025, source: "Eurostat" },
 };
 
 export const gdansk: AirportMarker = {
@@ -47,7 +50,8 @@ export const gdansk: AirportMarker = {
   country: { code: "PL", name: "Poland" },
   timezone: "Europe/Warsaw",
   location: { latitude: 54.377569, longitude: 18.466222 },
-  dataQuality: DataQuality.Low,
+  aerodromeType: AerodromeType.Commercial,
+  annualPassengers: { count: 7_382_025, year: 2025, source: "Eurostat" },
 };
 
 export const airports: AirportMarker[] = [madeira, warsaw, gdansk, dusseldorf];
@@ -93,7 +97,12 @@ const warsawGround: GroundDetail = {
   ],
 };
 
-function placeOf({ dataQuality: _, location, ...airport }: AirportMarker): Airport {
+function placeOf({
+  aerodromeType: _type,
+  annualPassengers: _passengers,
+  location,
+  ...airport
+}: AirportMarker): Airport {
   const { latitude, longitude } = location;
   return {
     ...airport,

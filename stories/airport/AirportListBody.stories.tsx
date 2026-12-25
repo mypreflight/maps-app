@@ -19,11 +19,11 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** Flagship airports first, then the rest, each group by city. */
+/** Hubs first, then the rest, the busiest first in each group. */
 export const Default: Story = {
   play: async ({ canvasElement }) => {
     const links = within(canvasElement).getAllByRole("link");
-    await expect(links.map((link) => link.getAttribute("href"))).toEqual(["/EDDL", "/EPWA", "/LPMA", "/EPGD"]);
+    await expect(links.map((link) => link.getAttribute("href"))).toEqual(["/EPWA", "/EDDL", "/EPGD", "/LPMA"]);
   },
 };
 

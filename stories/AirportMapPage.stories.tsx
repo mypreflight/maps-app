@@ -51,13 +51,13 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** Flagship airports come first, whatever the alphabet says. */
+/** Results are grouped by the kind of airport, hubs first. */
 export const EveryAirport: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await userEvent.type(await canvas.findByLabelText("Search airports"), "p");
     const headings = await canvas.findAllByRole("heading", { level: 2 });
-    await expect(headings.map((heading) => heading.textContent)).toEqual(["Flagship airports", "More airports"]);
+    await expect(headings.map((heading) => heading.textContent)).toEqual(["International hubs", "Commercial airports"]);
   },
 };
 
