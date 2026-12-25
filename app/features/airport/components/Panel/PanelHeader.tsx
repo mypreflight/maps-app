@@ -1,5 +1,5 @@
 import { TextInput } from "flowbite-react";
-import { type FormEvent, type ReactNode, useRef } from "react";
+import type { FormEvent, ReactNode, RefObject } from "react";
 import { LuSearch, LuX } from "react-icons/lu";
 import { Link } from "react-router";
 import { twMerge } from "tailwind-merge";
@@ -7,12 +7,14 @@ import { SHELL_BARS_QUERY, useMediaQuery } from "~/shared/hooks/useMediaQuery";
 import { MapsLogo } from "~/shared/ui/MapsLogo";
 
 type Props = {
+  inputRef: RefObject<HTMLInputElement | null>;
   query: string;
   onQueryChange: (query: string) => void;
   onQuerySubmit: () => void;
   /** On a phone the search takes the whole screen while it is open. */
   isSearchOpen: boolean;
   onSearchOpenChange: (isOpen: boolean) => void;
+  onClear: () => void;
   status: ReactNode;
 };
 
@@ -22,15 +24,17 @@ const PHONE_FIELD =
   "[&_input]:max-md:text-ellipsis [&_input]:max-md:h-11 [&_input]:max-md:rounded-lg [&_input]:max-md:border-gray-200 [&_input]:max-md:bg-white [&_input]:max-md:text-base [&_input]:max-md:dark:border-gray-700 [&_input]:max-md:dark:bg-gray-900";
 const PHONE_OPEN_FIELD = "[&_input]:max-md:bg-gray-100 [&_input]:max-md:dark:bg-gray-800";
 
-export function PanelHeader({ query, onQueryChange, onQuerySubmit, isSearchOpen, onSearchOpenChange, status }: Props) {
+export function PanelHeader({
+  inputRef,
+  query,
+  onQueryChange,
+  onQuerySubmit,
+  onClear,
+  isSearchOpen,
+  onSearchOpenChange,
+  status,
+}: Props) {
   const isWide = useMediaQuery(SHELL_BARS_QUERY);
-  const inputRef = useRef<HTMLInputElement>(null);
-
-  const clear = () => {
-    onQueryChange("");
-    inputRef.current?.focus();
-  };
-
   const cancel = () => {
     onQueryChange("");
     onSearchOpenChange(false);
@@ -94,7 +98,7 @@ export function PanelHeader({ query, onQueryChange, onQuerySubmit, isSearchOpen,
             <button
               type="button"
               aria-label="Clear search"
-              onClick={clear}
+              onClick={onClear}
               className="absolute inset-y-0 right-1 my-auto flex size-9 items-center justify-center rounded-lg text-gray-500 hover:bg-gray-100 focus-visible:outline-2 focus-visible:outline-indigo-500 pointer-coarse:size-11 dark:text-gray-400 dark:hover:bg-gray-800"
             >
               <LuX aria-hidden className="size-4" />

@@ -1,21 +1,21 @@
-import type { ReactNode } from "react";
 import { AirportList } from "~/features/airport/components/Panel/AirportList";
+import { AirportNotFound } from "~/features/airport/components/Panel/AirportNotFound";
 import { LoadFailure } from "~/features/airport/components/Panel/LoadFailure";
 import { LoadingLine } from "~/features/airport/components/Panel/LoadingLine";
 import type { AirportMarker } from "~/features/airport/model/airport.model";
 
 type Props = {
+  /** The airports to list, or null while they load. */
   airports: AirportMarker[] | null;
+  /** Every airport on the map, to look for what a search that found nothing meant. */
+  known: AirportMarker[];
   query: string;
   hasFailed: boolean;
   onRetry: () => void;
+  onClear: () => void;
 };
 
-function Note({ children }: { children: ReactNode }) {
-  return <p className="px-2 pt-4 text-sm text-gray-700 dark:text-gray-200">{children}</p>;
-}
-
-export function AirportListBody({ airports, query, hasFailed, onRetry }: Props) {
+export function AirportListBody({ airports, known, query, hasFailed, onRetry, onClear }: Props) {
   if (hasFailed) {
     return (
       <div className="px-2 pt-4">
@@ -35,8 +35,10 @@ export function AirportListBody({ airports, query, hasFailed, onRetry }: Props) 
   if (airports.length > 0) return <AirportList airports={airports} />;
 
   return query.trim() === "" ? (
-    <Note>No airports here. Move the map, or search for one.</Note>
+    <p className="px-2 pt-4 text-sm text-gray-700 dark:text-gray-200">
+      No airports here. Move the map, or search for one.
+    </p>
   ) : (
-    <Note>No airport matches “{query.trim()}”. Try its ICAO or IATA code, or the city.</Note>
+    <AirportNotFound query={query} airports={known} onClear={onClear} />
   );
 }

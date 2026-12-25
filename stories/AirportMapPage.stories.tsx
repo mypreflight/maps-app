@@ -43,6 +43,23 @@ export const OpenByCode: Story = {
   },
 };
 
+/** A search that finds nothing leads on: to the airport it meant, or back to an empty search. */
+export const NotFound: Story = {
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await waitFor(() => expect(canvas.queryByText("Loading the airports")).toBeNull());
+    const search = canvas.getByLabelText("Search airports");
+    await userEvent.type(search, "zzzz");
+    await userEvent.click((await canvas.findAllByRole("button", { name: "Clear search" }))[1]);
+    await expect(search).toHaveValue("");
+    await expect(search).toHaveFocus();
+    await userEvent.type(search, "epwq");
+    await userEvent.click(await canvas.findByRole("link", { name: /Warsaw Chopin/ }));
+    await expect(await canvas.findByRole("heading", { name: "Warsaw Chopin" })).toBeInTheDocument();
+    await expect(search).toHaveValue("");
+  },
+};
+
 const markers = Promise.withResolvers<void>();
 
 /** Enter pressed before the airports are in opens the airport once they are. */

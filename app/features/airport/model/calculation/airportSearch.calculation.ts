@@ -11,7 +11,8 @@ export type AirportGroups = {
   others: AirportMarker[];
 };
 
-function plain(text: string): string {
+/** Small letters without marks, the way a search compares names. */
+export function plain(text: string): string {
   return text
     .normalize("NFD")
     .replace(MARKS, "")

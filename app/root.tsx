@@ -2,8 +2,8 @@ import { Button, ThemeModeScript, ThemeProvider } from "flowbite-react";
 import type { ReactNode } from "react";
 import { isRouteErrorResponse, Link, Links, Meta, Outlet, Scripts } from "react-router";
 import { HOME_SCREEN_NAME, SITE_DESCRIPTION, SITE_TITLE } from "~/consts";
+import { LaunchScreen } from "~/routes/common/LaunchScreen";
 import { MessagePage } from "~/routes/common/MessagePage";
-import Splash from "~/routes/common/Splash";
 import { useIsEmbed } from "~/shared/hooks/useIsEmbed";
 import { useIsRunning } from "~/shared/hooks/useIsRunning";
 import { appleSplashScreenLinks } from "~/shared/pwa/appleSplashScreens";
@@ -85,7 +85,7 @@ export function Layout({ children }: LayoutProps) {
 }
 
 export function HydrateFallback() {
-  return <Splash />;
+  return <LaunchScreen />;
 }
 
 export default function App() {
@@ -109,7 +109,7 @@ export function NotFoundError() {
   const checkingForNewerBuild = useReloadIntoNewerBuild();
 
   if (checkingForNewerBuild) {
-    return <Splash />;
+    return <LaunchScreen />;
   }
 
   return (
