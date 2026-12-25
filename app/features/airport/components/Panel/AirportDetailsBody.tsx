@@ -23,7 +23,7 @@ export function AirportDetailsBody({ counts, hasFailed, layers, onLayersChange, 
 
   if (counts === null) {
     return (
-      <div className="py-2 md:py-0">
+      <div className="max-md:flex max-md:min-h-19 max-md:items-center">
         <LoadingLine>Drawing the airport</LoadingLine>
       </div>
     );

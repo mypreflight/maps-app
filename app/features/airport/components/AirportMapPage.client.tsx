@@ -73,6 +73,13 @@ export function AirportMapPage({ code }: Props) {
   const { place, drawing, hasFailed, retry } = useAirportDrawing(open?.id ?? null);
   const bounds = useMemo(() => (place ? airportBounds(place.airport, place.records) : null), [place]);
 
+  /** A phone's sheet still shows these while it goes down, after the airport has closed. */
+  const [lastOpen, setLastOpen] = useState(open);
+  const [lastDrawing, setLastDrawing] = useState(drawing);
+  if (open !== null && open !== lastOpen) setLastOpen(open);
+  if (drawing !== null && drawing !== lastDrawing) setLastDrawing(drawing);
+  const inSheet = open === null ? lastDrawing : drawing;
+
   const isSearching = query.trim() !== "";
   const isSearchScreen = isSearchOpen && !isWide;
   /** The map reports what is in view only while no airport is open. */
@@ -99,6 +106,7 @@ export function AirportMapPage({ code }: Props) {
     if (open === null) return;
     setQuery("");
     setIsSearchOpen(false);
+    searchInput.current?.blur();
   }, [open?.id, visit]);
 
   /** The sheet unfolds for an airport someone picked. One the map came upon leaves the map its room. */
@@ -149,7 +157,7 @@ export function AirportMapPage({ code }: Props) {
     airports !== null && showsList && listed.length > 0 ? (
       <>
         <b className="font-bold text-gray-900 dark:text-white">{countAirports(listed.length)}</b>
-        {isSearching ? " found, " : " in view, "}
+        {isSearching ? " found, " : open === null ? " in view, " : " on the map, "}
         {flagshipCount} flagship
       </>
     ) : null;
@@ -166,7 +174,11 @@ export function AirportMapPage({ code }: Props) {
       status={status}
     />
   );
-  const mustShowBody = showsList ? haveAirportsFailed : hasFailed;
+  const isAwaitingAirport = code !== null && airports === null;
+  /** Without a search a phone has no list, only the airport in its sheet. */
+  const hasListInPanel = isWide ? showsList : isSearchScreen || haveAirportsFailed || isAwaitingAirport;
+  const inSummary = isWide && showsList ? null : lastOpen;
+  const mustShowBody = haveAirportsFailed || isAwaitingAirport || (open !== null && hasFailed);
 
   return (
     <main ref={setFrame} className="airport-chart relative h-app w-full overflow-hidden bg-gray-100 dark:bg-gray-950">
@@ -204,15 +216,17 @@ export function AirportMapPage({ code }: Props) {
       {showsList && <h1 className="sr-only">{SITE_HEADING}</h1>}
       <AirportPanel
         header={header}
-        summary={showsList ? <ListSummary status={status ?? "Airports"} /> : <AirportSummary airport={open} />}
+        summary={inSummary === null ? null : <AirportSummary airport={inSummary} />}
         controls={<SheetControls map={map} />}
         fillsHeight={showsList}
+        hasSheet={open !== null || haveAirportsFailed || isAwaitingAirport}
         isExpanded={isExpanded || mustShowBody}
         onExpandedChange={setIsExpanded}
         isSearchOpen={isSearchScreen}
       >
-        {showsList ? (
-          <div className="px-2 pb-3">
+        {hasListInPanel ? (
+          <div className="px-3 pb-6 md:px-2 md:pb-3">
+            {!isSearching && isSearchScreen && status !== null && <ListSummary status={status} />}
             <AirportListBody
               airports={airports === null ? null : listed}
               known={known}
@@ -223,9 +237,9 @@ export function AirportMapPage({ code }: Props) {
             />
           </div>
         ) : (
-          <AirportDetails notice={drawing !== null && drawing.chart.taxiways.length === 0 ? WITHOUT_TAXIWAYS : null}>
+          <AirportDetails notice={inSheet !== null && inSheet.chart.taxiways.length === 0 ? WITHOUT_TAXIWAYS : null}>
             <AirportDetailsBody
-              counts={drawing === null ? null : countLayers(drawing.records)}
+              counts={inSheet === null ? null : countLayers(inSheet.records)}
               hasFailed={hasFailed}
               layers={layers}
               onLayersChange={setLayers}

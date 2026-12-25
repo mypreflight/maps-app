@@ -42,17 +42,17 @@ export function BuiltPage({ data }: Props) {
       {facts === null && <h1 className="sr-only">{SITE_HEADING}</h1>}
       <AirportPanel
         header={header}
-        summary={
-          facts === null ? <ListSummary status={count ?? "Airports"} /> : <AirportSummary airport={facts.airport} />
-        }
+        summary={facts === null ? null : <AirportSummary airport={facts.airport} />}
         controls={null}
         fillsHeight={facts === null}
+        hasSheet={facts !== null}
         isExpanded={facts !== null}
         onExpandedChange={ignore}
         isSearchOpen={false}
       >
         {facts === null ? (
-          <div className="px-2 pb-3">
+          <div className="px-3 pb-6 md:px-2 md:pb-3">
+            <ListSummary status={count ?? "Airports"} />
             <AirportListBody
               airports={airports}
               known={airports ?? []}

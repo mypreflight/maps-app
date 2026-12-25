@@ -140,11 +140,61 @@ export const PhoneSheet: Story = {
     await waitFor(() => expect(canvas.queryByText("Loading the airports")).toBeNull());
     await userEvent.type(canvas.getByLabelText("Search airports"), "waw{Enter}");
     await expect(await canvas.findByRole("checkbox", { name: /Stands/ })).toBeVisible();
-    await userEvent.click(canvas.getByRole("button", { name: "Fold the sheet" }));
+    await userEvent.click(await canvas.findByRole("button", { name: "Fold the sheet" }));
     await waitFor(() => expect(canvas.queryByRole("checkbox", { name: /Stands/ })).toBeNull());
     await expect(canvas.getByRole("heading", { name: "Warsaw Chopin" })).toBeVisible();
     await userEvent.click(canvas.getByRole("button", { name: "Unfold the sheet" }));
     await expect(await canvas.findByRole("checkbox", { name: /Stands/ })).toBeVisible();
+  },
+};
+
+/** With no airport open a phone has no sheet, so the map has the whole screen. Closing an airport takes its sheet away. */
+export const PhoneWithoutSheet: Story = {
+  globals: PHONE,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const handle = () => canvas.queryByRole("button", { name: /the sheet/ });
+    await expect(handle()).toBeNull();
+    await expect(canvas.queryByRole("link", { name: "Open MyPreflight" })).toBeNull();
+    await userEvent.type(canvas.getByLabelText("Search airports"), "waw{Enter}");
+    await waitFor(() => expect(handle()).toBeVisible());
+    await userEvent.click(canvas.getByRole("link", { name: "Back to all airports" }));
+    await waitFor(() => expect(handle()).toBeNull());
+    await waitFor(() => expect(canvas.queryByRole("checkbox", { name: /Stands/ })).toBeNull());
+    await expect(canvas.queryByRole("heading", { name: "Warsaw Chopin" })).toBeNull();
+  },
+};
+
+/** An open search starts with what the map shows and the way to MyPreflight, until something is typed. */
+export const PhoneSearchAtRest: Story = {
+  globals: PHONE,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const search = canvas.getByLabelText("Search airports");
+    await userEvent.click(search);
+    await expect(await canvas.findByRole("link", { name: "Open MyPreflight" })).toBeVisible();
+    await expect(await canvas.findByRole("link", { name: /EPWA/ })).toBeVisible();
+    await userEvent.type(search, "gda");
+    await expect(canvas.queryByRole("link", { name: "Open MyPreflight" })).toBeNull();
+    await userEvent.click(await canvas.findByRole("link", { name: /EPGD/ }));
+    await waitFor(() => expect(canvas.queryByRole("button", { name: "Cancel" })).toBeNull());
+    await expect(search).not.toHaveFocus();
+    await userEvent.click(search);
+    await expect(await canvas.findByRole("button", { name: "Cancel" })).toBeVisible();
+  },
+};
+
+/** Airports that didn't load bring the sheet up, so a phone can try again too. */
+export const PhoneWithoutAirports: Story = {
+  globals: PHONE,
+  parameters: { failingOnce: ["marker"] },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const retry = await canvas.findByRole("button", { name: "Try again" });
+    await waitFor(() => expect(retry).toBeVisible());
+    await userEvent.click(retry);
+    await waitFor(() => expect(canvas.queryByRole("button", { name: "Try again" })).toBeNull());
+    await waitFor(() => expect(canvasElement.querySelector(".airport-marker")).not.toBeNull());
   },
 };
 

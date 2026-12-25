@@ -9,12 +9,12 @@ type Props = {
 };
 
 const BUTTON =
-  "pointer-events-auto flex size-11 shrink-0 items-center justify-center rounded-lg border border-gray-200 bg-white text-gray-700 transition-transform active:scale-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-500 motion-reduce:transition-none dark:border-gray-700 dark:bg-gray-900 dark:text-gray-200";
+  "pointer-events-auto flex size-12 shrink-0 items-center justify-center rounded-full border border-gray-200 bg-white text-gray-700 transition-transform active:scale-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-500 motion-reduce:transition-none dark:border-gray-700 dark:bg-gray-900 dark:text-gray-200";
 
-/** What a phone keeps just above the sheet, moving with it. */
+/** What a phone keeps at the bottom of the map: above the sheet, moving with it, or at the bottom of the screen. */
 export function SheetControls({ map }: Props) {
   return (
-    <div className="flex items-end justify-between gap-2 px-2 pb-2">
+    <div className="flex items-end justify-between gap-2 px-3 pb-2.5">
       <PhoneMapCredits />
       <div className="flex flex-col gap-2">
         <CompassButton map={map} className={twMerge(BUTTON, "animate-in fade-in zoom-in-75")} />
