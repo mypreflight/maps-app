@@ -108,8 +108,8 @@ async function expectLanded() {
   if (map === null) throw new Error("The map isn't there");
   const { x, y } = map.latLngToContainerPoint(WARSAW_BOUNDS.getCenter());
   await expect(x).toBeCloseTo(360, -0.5);
-  await expect(y).toBeCloseTo((72 + 480 - 248) / 2, -0.5);
-  await expect(zoom()).toBeCloseTo(map.getBoundsZoom(WARSAW_BOUNDS, false, L.point(32, 320)), 5);
+  await expect(y).toBeCloseTo((72 + 480 - 320) / 2, -0.5);
+  await expect(zoom()).toBeCloseTo(map.getBoundsZoom(WARSAW_BOUNDS, false, L.point(32, 392)), 5);
 }
 
 /** A link comes down on its airport from high above, waits for the drawing far out, and never closes it on the way. */

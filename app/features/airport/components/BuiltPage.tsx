@@ -48,7 +48,7 @@ export function BuiltPage({ data }: Props) {
         isSearchOpen={false}
       >
         {facts !== null && (
-          <AirportDetails notice={null}>
+          <AirportDetails airport={facts.airport} notice={null}>
             <p className="pb-3 text-sm text-gray-700 first-letter:uppercase dark:text-gray-200">
               {airportContents(facts)}
             </p>
