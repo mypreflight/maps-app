@@ -22,7 +22,7 @@ export function MapAttribution({ className }: Props) {
       {SOURCES.map(({ label, href }, index) => (
         <span key={label}>
           {index > 0 && " · "}
-          <a href={href} target="_blank" rel="noreferrer" className="hover:underline">
+          <a href={href} target="_blank" rel="noreferrer" className="whitespace-nowrap hover:underline">
             {label}
           </a>
         </span>

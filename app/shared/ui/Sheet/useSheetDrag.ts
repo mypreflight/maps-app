@@ -24,9 +24,11 @@ function settle(body: HTMLElement, isExpanded: boolean) {
   const from = body.offsetHeight;
   const to = isExpanded ? fullHeight(body) : 0;
   const rest = isExpanded ? "auto" : "0px";
+  body.style.visibility = "visible";
   if (prefersReducedMotion() || Math.abs(from - to) < 1) {
     body.style.transition = "none";
     body.style.height = rest;
+    if (!isExpanded) body.style.visibility = "hidden";
     return;
   }
   body.style.transition = "none";
@@ -53,11 +55,14 @@ export function useSheetDrag(
       settle(element, isExpanded);
     } else {
       element.style.height = isExpanded ? "auto" : "0px";
+      element.style.visibility = isExpanded ? "visible" : "hidden";
       isPlaced.current = true;
     }
-    /** Once open, the sheet follows its contents, which may still be loading. */
+    /** Once open, the sheet follows its contents, which may still be loading. Folded, nothing in it can be reached. */
     const rest = (event: TransitionEvent) => {
-      if (event.target === element && isExpanded) element.style.height = "auto";
+      if (event.target !== element) return;
+      if (isExpanded) element.style.height = "auto";
+      else element.style.visibility = "hidden";
     };
     element.addEventListener("transitionend", rest);
     return () => element.removeEventListener("transitionend", rest);
@@ -89,6 +94,7 @@ export function useSheetDrag(
     current.lastY = event.clientY;
     current.lastTime = event.timeStamp;
     element.style.transition = "none";
+    element.style.visibility = "visible";
     element.style.height = `${Math.min(Math.max(current.startHeight - pulled, 0), fullHeight(element))}px`;
   };
 

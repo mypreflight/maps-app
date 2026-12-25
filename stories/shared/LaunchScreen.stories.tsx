@@ -11,11 +11,11 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** A computer sees the panel straight away, never the runway. */
+/** A computer sees the search straight away, never the runway. */
 export const Computer: Story = {
   globals: { viewport: { value: "laptop" } },
   play: async ({ canvasElement }) => {
-    await expect(within(canvasElement).getByText("Loading the airports")).toBeVisible();
+    await expect(within(canvasElement).getByLabelText("Search airports")).toBeVisible();
     await expect(canvasElement.querySelector('img[src*="splash-light"]')).not.toBeVisible();
   },
 };

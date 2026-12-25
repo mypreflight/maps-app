@@ -7,11 +7,12 @@ import { airportInView } from "~/features/airport/model/calculation/airportInVie
 import {
   type MapPadding,
   PHONE_AIRPORT_PADDING,
-  PHONE_LIST_PADDING,
+  PHONE_START_PADDING,
   START_BOUNDS,
   WIDE_PADDING,
+  WIDE_START_PADDING,
 } from "~/features/airport/model/mapView.model";
-import { containerToFramePoint, frameToContainerPoint, stopTurning, turnMap } from "~/shared/lib/mapTurn";
+import { frameToContainerPoint, stopTurning, turnMap } from "~/shared/lib/mapTurn";
 import { readSafeArea } from "~/shared/lib/safeArea";
 
 type Props = {
@@ -20,7 +21,6 @@ type Props = {
   bounds: L.LatLngBounds | null;
   openId: string | null;
   isAirportOpen: boolean;
-  onAirportsInView: (airports: AirportMarker[]) => void;
   onAirportInView: (airport: AirportMarker | null) => void;
 };
 
@@ -50,29 +50,13 @@ function fitOptions({ topLeft, bottomRight }: MapPadding): L.FitBoundsOptions {
  * Moves the map to the airport someone opens, and opens the airport the map is brought to. An airport the map opened or
  * closed by itself leaves the view alone. One someone picks is shown north up.
  */
-export function MapCamera({
-  airports,
-  isWide,
-  bounds,
-  openId,
-  isAirportOpen,
-  onAirportsInView,
-  onAirportInView,
-}: Props) {
+export function MapCamera({ airports, isWide, bounds, openId, isAirportOpen, onAirportInView }: Props) {
   const map = useMap();
   const listView = useRef<View | null>(null);
   const isPlaced = useRef(false);
   const isFirstView = useRef(true);
   const shownId = useRef<string | null>(null);
   const mapsChoice = useRef<MapsChoice | null>(null);
-
-  const reportInView = () => {
-    if (!isPlaced.current || isAirportOpen) return;
-    const free = freeFrame(map, isWide);
-    const isInView = ({ location }: AirportMarker) =>
-      free.contains(containerToFramePoint(map, map.latLngToContainerPoint([location.latitude, location.longitude])));
-    onAirportsInView(airports.filter(isInView));
-  };
 
   const follow = () => {
     const isOnItsWay = isAirportOpen ? openId === null || openId !== shownId.current : shownId.current !== null;
@@ -85,17 +69,12 @@ export function MapCamera({
     onAirportInView(airport);
   };
 
-  const settle = () => {
-    follow();
-    reportInView();
-  };
-
-  useMapEvents({ zoom: follow, moveend: settle, resize: reportInView });
+  useMapEvents({ zoom: follow, moveend: follow });
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: the camera follows the open airport, not the panel's width
   useEffect(() => {
     if (!isPlaced.current) {
-      map.fitBounds(START_BOUNDS, fitOptions(isWide ? WIDE_PADDING : PHONE_LIST_PADDING));
+      map.fitBounds(START_BOUNDS, fitOptions(isWide ? WIDE_START_PADDING : PHONE_START_PADDING));
       isPlaced.current = true;
     }
     if (isAirportOpen && openId === null) return;
@@ -125,9 +104,6 @@ export function MapCamera({
     isFirstView.current = false;
     listView.current = null;
   }, [map, isAirportOpen, openId, bounds]);
-
-  // biome-ignore lint/correctness/useExhaustiveDependencies: the map's own moves report through its events
-  useEffect(reportInView, [airports, isAirportOpen, isWide]);
 
   return null;
 }

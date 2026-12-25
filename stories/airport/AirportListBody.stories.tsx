@@ -82,5 +82,3 @@ export const NothingClose: Story = {
     await expect(args.onClear).toHaveBeenCalled();
   },
 };
-
-export const NothingInView: Story = { args: { airports: [] } };

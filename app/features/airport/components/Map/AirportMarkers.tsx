@@ -4,6 +4,7 @@ import { Marker, useMap, useMapEvents } from "react-leaflet";
 import type { AirportMarker } from "~/features/airport/model/airport.model";
 import { airportsWithLabel } from "~/features/airport/model/calculation/airportLabels.calculation";
 import { isFlagship } from "~/features/airport/model/calculation/airportSearch.calculation";
+import { AIRPORT_CODES_FROM_ZOOM } from "~/features/airport/model/mapProjection.model";
 import { escapeHtml } from "~/shared/lib/escapeHtml";
 
 type Props = {
@@ -20,7 +21,6 @@ type PointProps = {
 };
 
 const TARGET_SIZE = 32;
-const CODES_FROM_ZOOM = 6;
 const NAMES_FROM_ZOOM = 9;
 const NO_LABELS = new Set<string>();
 
@@ -53,14 +53,14 @@ const AirportPoint = memo(function AirportPoint({ airport, hasLabel, isDrawn, on
   );
 });
 
-/** The panel lists the same airports for the keyboard, so the markers stay out of the tab order. */
+/** A keyboard and a screen reader reach every airport through the search, so the markers stay out of the tab order. */
 export function AirportMarkers({ airports, drawnId, onOpen }: Props) {
   const map = useMap();
   const [zoom, setZoom] = useState(() => map.getZoom());
   useMapEvents({ zoomend: () => setZoom(map.getZoom()) });
 
   const labelled = useMemo(() => {
-    if (zoom < CODES_FROM_ZOOM) return NO_LABELS;
+    if (zoom < AIRPORT_CODES_FROM_ZOOM) return NO_LABELS;
     const placed = airports.map((airport) => {
       const { x, y } = map.project([airport.location.latitude, airport.location.longitude], zoom);
       return { airport, x, y };

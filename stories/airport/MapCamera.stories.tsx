@@ -17,7 +17,6 @@ const meta = {
     bounds: null,
     openId: null,
     isAirportOpen: false,
-    onAirportsInView: fn(),
     onAirportInView: fn(),
   },
   render: function Camera(args) {

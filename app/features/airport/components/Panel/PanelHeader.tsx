@@ -1,28 +1,33 @@
 import { TextInput } from "flowbite-react";
-import type { FormEvent, ReactNode, RefObject } from "react";
+import type { FormEvent, RefObject } from "react";
 import { LuSearch, LuX } from "react-icons/lu";
-import { Link } from "react-router";
 import { twMerge } from "tailwind-merge";
-import { SHELL_BARS_QUERY, useMediaQuery } from "~/shared/hooks/useMediaQuery";
-import { MapsLogo } from "~/shared/ui/MapsLogo";
+import pin from "~/assets/pin.svg";
+import { OpenMyPreflight } from "~/features/airport/components/Map/OpenMyPreflight";
+import { IconSwap } from "~/shared/ui/Display/IconSwap";
 
 type Props = {
   inputRef: RefObject<HTMLInputElement | null>;
   query: string;
   onQueryChange: (query: string) => void;
   onQuerySubmit: () => void;
-  /** On a phone the search takes the whole screen while it is open. */
   isSearchOpen: boolean;
   onSearchOpenChange: (isOpen: boolean) => void;
   onClear: () => void;
-  status: ReactNode;
+  /** Whether results hang from the capsule on a wide screen, as one card with it. */
+  hasResults: boolean;
+  /** How many airports the search found, for a screen reader. */
+  status: string | null;
 };
 
-const PHONE_BAR =
-  "max-md:pointer-events-none max-md:absolute max-md:inset-x-0 max-md:top-0 max-md:z-30 max-md:h-[calc(var(--safe-top)+3.75rem)] max-md:px-3.5 max-md:pt-[calc(var(--safe-top)+0.5rem)]";
-const PHONE_FIELD =
-  "[&_input]:max-md:text-ellipsis [&_input]:max-md:h-11 [&_input]:max-md:rounded-lg [&_input]:max-md:border-gray-200 [&_input]:max-md:bg-white [&_input]:max-md:text-base [&_input]:max-md:dark:border-gray-700 [&_input]:max-md:dark:bg-gray-900";
-const PHONE_OPEN_FIELD = "[&_input]:max-md:bg-gray-100 [&_input]:max-md:dark:bg-gray-800";
+const BAR =
+  "pointer-events-none max-md:absolute max-md:inset-x-0 max-md:top-0 max-md:z-30 max-md:px-3 max-md:pt-[calc(var(--safe-top)+0.375rem)]";
+/** A capsule with the pin in it. On a phone `search-ground` grows from it. */
+const FIELD =
+  "[&_input]:h-13 [&_input]:rounded-[1.625rem] [&_input]:border-gray-200 [&_input]:bg-white [&_input]:ps-13 [&_input]:pe-12 [&_input]:text-[1.0625rem] [&_input]:focus:border-gray-200 [&_input]:focus:ring-0 md:[&_input]:text-base md:[&_input]:focus:border-gray-400 [&_input]:dark:border-gray-700 [&_input]:dark:bg-gray-900 [&_input]:dark:focus:border-gray-700 md:[&_input]:dark:focus:border-gray-500";
+const FIELD_AT_REST = "[&_input]:cursor-pointer [&_input]:placeholder-transparent";
+const FIELD_OVER_RESULTS =
+  "md:[&_input]:rounded-b-none md:[&_input]:border-b-transparent md:[&_input]:focus:border-gray-200 md:[&_input]:focus:border-b-transparent md:[&_input]:dark:border-b-transparent md:[&_input]:dark:focus:border-gray-700 md:[&_input]:dark:focus:border-b-transparent";
 
 export function PanelHeader({
   inputRef,
@@ -32,9 +37,9 @@ export function PanelHeader({
   onClear,
   isSearchOpen,
   onSearchOpenChange,
+  hasResults,
   status,
 }: Props) {
-  const isWide = useMediaQuery(SHELL_BARS_QUERY);
   const cancel = () => {
     onQueryChange("");
     onSearchOpenChange(false);
@@ -48,28 +53,8 @@ export function PanelHeader({
   };
 
   return (
-    <div
-      className={twMerge(
-        PHONE_BAR,
-        "flex md:flex-col md:gap-3.5 md:border-b md:border-gray-200 md:px-4 md:pt-4 md:pb-3.5 md:dark:border-gray-700",
-        isSearchOpen && "max-md:bg-white max-md:dark:bg-gray-900",
-      )}
-    >
-      <div
-        className={twMerge(
-          "flex shrink-0 items-center max-md:mr-3.5 max-md:h-11 max-md:max-w-48 max-md:transition-[max-width,margin,opacity] max-md:duration-300 max-md:ease-out motion-reduce:transition-none",
-          isSearchOpen && "max-md:invisible max-md:mr-0 max-md:max-w-0 max-md:overflow-hidden max-md:opacity-0",
-        )}
-      >
-        <Link
-          to="/"
-          aria-label="MyPreflight Maps, every airport"
-          className="pointer-events-auto rounded whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-500 max-md:flex max-md:min-h-11 max-md:items-center"
-        >
-          <MapsLogo className="map-wordmark text-base leading-none md:text-xl md:leading-none" />
-        </Link>
-      </div>
-      <search className="pointer-events-auto flex min-w-0 flex-1 items-center max-md:h-11 md:block md:flex-none">
+    <div className={BAR}>
+      <search className="pointer-events-auto flex items-center">
         <form onSubmit={submit} className="relative min-w-0 flex-1">
           <label htmlFor="airport-search" className="sr-only">
             Search airports
@@ -79,47 +64,67 @@ export function PanelHeader({
             id="airport-search"
             type="text"
             enterKeyHint="search"
-            icon={LuSearch}
-            className={twMerge(
-              "[&_input]:pe-11",
-              PHONE_FIELD,
-              query === "" && "[&_input]:max-md:pe-3",
-              isSearchOpen && PHONE_OPEN_FIELD,
-            )}
+            className={twMerge(FIELD, !isSearchOpen && query === "" && FIELD_AT_REST, hasResults && FIELD_OVER_RESULTS)}
             value={query}
             autoComplete="off"
             autoCorrect="off"
             spellCheck={false}
-            placeholder={isWide || isSearchOpen ? "Airport, city or code" : "Airport or code"}
+            placeholder="Airport, city or code"
             onChange={(event) => onQueryChange(event.target.value)}
             onFocus={() => onSearchOpenChange(true)}
+            onClick={() => onSearchOpenChange(true)}
           />
+          <span
+            aria-hidden
+            className="pointer-events-none absolute inset-y-0 left-3 flex w-7 items-center justify-center text-gray-600 dark:text-gray-400"
+          >
+            <IconSwap
+              current={isSearchOpen ? "search" : "pin"}
+              icons={{
+                pin: <img src={pin} alt="" className="h-6.5 w-auto" />,
+                search: <LuSearch className="size-5.5" />,
+              }}
+            />
+          </span>
+          {!isSearchOpen && query === "" && (
+            <span
+              aria-hidden
+              className="pointer-events-none absolute inset-y-0 right-4 left-13 flex items-center justify-between gap-2 text-[1.0625rem] text-gray-600 md:text-base dark:text-gray-400"
+            >
+              <span className="truncate">Search MyPreflight Maps</span>
+              <LuSearch className="size-5.5 shrink-0" />
+            </span>
+          )}
           {query !== "" && (
             <button
               type="button"
               aria-label="Clear search"
               onClick={onClear}
-              className="absolute inset-y-0 right-1 my-auto flex size-9 items-center justify-center rounded-lg text-gray-500 hover:bg-gray-100 focus-visible:outline-2 focus-visible:outline-indigo-500 pointer-coarse:size-11 dark:text-gray-400 dark:hover:bg-gray-800"
+              className="absolute inset-y-0 right-1 my-auto flex size-11 items-center justify-center rounded-full focus-visible:outline-2 focus-visible:outline-indigo-500"
             >
-              <LuX aria-hidden className="size-4" />
+              <span className="flex size-5 items-center justify-center rounded-full bg-gray-500 text-white dark:bg-gray-400 dark:text-gray-900">
+                <LuX aria-hidden className="size-3 stroke-3" />
+              </span>
             </button>
           )}
         </form>
-        {isSearchOpen && (
-          <button
-            type="button"
-            onClick={cancel}
-            className="-mr-2 ml-1 h-11 shrink-0 rounded-lg px-2 text-base text-indigo-600 active:opacity-50 focus-visible:outline-2 focus-visible:outline-indigo-500 md:hidden dark:text-indigo-400"
-          >
-            Cancel
-          </button>
-        )}
+        <button
+          type="button"
+          onClick={cancel}
+          className={twMerge(
+            "invisible h-11 max-w-0 shrink-0 overflow-hidden rounded-lg text-[1.0625rem] text-indigo-600 opacity-0 transition-[max-width,margin,padding,opacity,visibility] duration-300 ease-out active:opacity-50 focus-visible:outline-2 focus-visible:outline-indigo-500 motion-reduce:transition-none md:hidden dark:text-indigo-400",
+            isSearchOpen && "visible -mr-1 ml-1 max-w-24 px-2 opacity-100",
+          )}
+        >
+          Cancel
+        </button>
       </search>
-      {status !== null && (
-        <p role="status" className="hidden text-sm text-gray-700 md:block dark:text-gray-200">
-          {status}
-        </p>
+      {isSearchOpen && query.trim() === "" && (
+        <OpenMyPreflight className="pointer-events-auto mt-2 w-fit animate-in fade-in slide-in-from-top-2 motion-reduce:animate-none md:hidden" />
       )}
+      <p role="status" className="sr-only">
+        {status}
+      </p>
     </div>
   );
 }
