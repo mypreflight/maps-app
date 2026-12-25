@@ -17,6 +17,9 @@ export const WIDE_START_PADDING: MapPadding = { topLeft: [40, 84], bottomRight: 
 export const PHONE_START_PADDING: MapPadding = { topLeft: [16, 72], bottomRight: [16, 72] };
 export const PHONE_AIRPORT_PADDING: MapPadding = { topLeft: [16, 72], bottomRight: [16, 248] };
 
+/** Further out an airport's lines run together. No airport's ground has started to fade in at this height. */
+export const DRAWN_FROM_ZOOM = 8.5;
+
 export type GlobeStart = {
   center: [number, number];
   /** How much of the screen's height the globe's radius takes. */

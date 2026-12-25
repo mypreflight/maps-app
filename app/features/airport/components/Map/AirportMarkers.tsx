@@ -6,6 +6,7 @@ import { airportsWithLabel } from "~/features/airport/model/calculation/airportL
 import { isFlagship } from "~/features/airport/model/calculation/airportSearch.calculation";
 import { AIRPORT_CODES_FROM_ZOOM } from "~/features/airport/model/mapProjection.model";
 import { escapeHtml } from "~/shared/lib/escapeHtml";
+import "~/shared/lib/turnedLabels";
 
 type Props = {
   airports: AirportMarker[];

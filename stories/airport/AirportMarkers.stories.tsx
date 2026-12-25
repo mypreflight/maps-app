@@ -1,8 +1,10 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import type L from "leaflet";
 import { MapContainer } from "react-leaflet";
-import { expect, fn, userEvent, waitFor } from "storybook/test";
+import { expect, fn, userEvent, waitFor, within } from "storybook/test";
 import { AirportMarkers } from "~/features/airport/components/Map/AirportMarkers";
 import { type AirportMarker, DataQuality } from "~/features/airport/model/airport.model";
+import { LABEL_TURN, makeTurnable, turnMap } from "~/shared/lib/mapTurn";
 import { dusseldorf } from "../support/airports";
 
 const dortmund: AirportMarker = {
@@ -15,21 +17,28 @@ const dortmund: AirportMarker = {
   dataQuality: DataQuality.Low,
 };
 
+const maps: { current: L.Map | null } = { current: null };
+
 const meta = {
   title: "Airport/AirportMarkers",
   component: AirportMarkers,
   args: { airports: [dortmund, dusseldorf], drawnId: null, onOpen: fn() },
   decorators: [
     (Story, { parameters }) => (
-      <MapContainer
-        center={[51.4, 7]}
-        zoom={parameters.zoom ?? 6}
-        zoomControl={false}
-        attributionControl={false}
-        className="airport-chart h-[480px] w-[720px] bg-gray-100 dark:bg-gray-950"
-      >
-        <Story />
-      </MapContainer>
+      <div className="relative h-[480px] w-[720px] overflow-hidden">
+        <MapContainer
+          ref={(map) => {
+            maps.current = map;
+          }}
+          center={[51.4, 7]}
+          zoom={parameters.zoom ?? 6}
+          zoomControl={false}
+          attributionControl={false}
+          className="airport-chart size-full bg-gray-100 dark:bg-gray-950"
+        >
+          <Story />
+        </MapContainer>
+      </div>
     ),
   ],
 } satisfies Meta<typeof AirportMarkers>;
@@ -57,5 +66,64 @@ export const FurtherOut: Story = {
   play: async ({ canvasElement }) => {
     await waitFor(() => expect(canvasElement.querySelectorAll(".airport-marker-dot")).toHaveLength(2));
     await expect(codesOf(canvasElement)).toEqual([]);
+  },
+};
+
+/** An airport far outside the view isn't on the page, and is back in its place once the map is dragged or zoomed to it. */
+export const OutOfView: Story = {
+  play: async ({ args, canvasElement }) => {
+    const dots = () => canvasElement.querySelectorAll(".airport-marker-dot");
+    const { latitude, longitude } = dusseldorf.location;
+    const offCentre = () => {
+      const map = maps.current?.getContainer().getBoundingClientRect() ?? new DOMRect();
+      const dot = [...dots()].map((element) => element.getBoundingClientRect());
+      return dot.map(({ x, y, width, height }) =>
+        Math.round(Math.hypot(x + width / 2 - map.x - map.width / 2, y + height / 2 - map.y - map.height / 2)),
+      );
+    };
+    await waitFor(() => expect(dots()).toHaveLength(2));
+
+    maps.current?.setView([latitude, longitude + 40], 7, { animate: false });
+    await waitFor(() => expect(dots()).toHaveLength(0));
+    const point = maps.current?.latLngToContainerPoint([latitude, longitude]);
+    maps.current?.panBy([(point?.x ?? 0) - 360, (point?.y ?? 0) - 240], { animate: false });
+    await waitFor(() => expect(dots()).toHaveLength(2));
+    await expect(Math.min(...offCentre())).toBeLessThanOrEqual(1);
+
+    maps.current?.setView([latitude, longitude + 40], 7, { animate: false });
+    await waitFor(() => expect(dots()).toHaveLength(0));
+    maps.current?.setView([latitude, longitude + 40], 3, { animate: false });
+    await waitFor(() => expect(dots()).toHaveLength(2));
+    await waitFor(() => expect(codesOf(canvasElement)).toEqual([]));
+    maps.current?.setView([latitude, longitude], 7, { animate: false });
+    await waitFor(() => expect(codesOf(canvasElement)).toContain("EDDL"));
+    await expect(Math.min(...offCentre())).toBeLessThanOrEqual(1);
+    await userEvent.click(within(canvasElement).getByText("EDDL"));
+    await expect(args.onOpen).toHaveBeenCalledWith(dusseldorf);
+  },
+};
+
+/** A label that was out of view while the map turned comes back level, and the dot of a drawn airport stays away. */
+export const TurnedOutOfView: Story = {
+  args: { drawnId: dusseldorf.id },
+  play: async ({ canvasElement }) => {
+    const map = maps.current;
+    const frame = map?.getContainer().parentElement;
+    if (map === null || frame == null) throw new Error("The map isn't there");
+    const release = makeTurnable(map, frame);
+    const { latitude, longitude } = dusseldorf.location;
+    const markers = () => [...canvasElement.querySelectorAll<HTMLElement>(".airport-marker")];
+    const drawn = () => canvasElement.querySelector(".airport-marker-drawn");
+    await waitFor(() => expect(drawn()).not.toBeNull());
+
+    map.setView([latitude, longitude + 40], 6, { animate: false });
+    await waitFor(() => expect(markers()).toHaveLength(0));
+    turnMap(map, 90);
+    map.setView([latitude, longitude], 6, { animate: false });
+    await waitFor(() => expect(markers()).toHaveLength(2));
+    await expect(markers().map(({ style }) => style.getPropertyValue(LABEL_TURN))).toEqual(["90deg", "90deg"]);
+    const dot = drawn();
+    if (dot) await expect(getComputedStyle(dot).opacity).toBe("0");
+    release();
   },
 };

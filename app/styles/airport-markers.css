@@ -111,6 +111,40 @@
   }
 }
 
+/* A link leads straight to an airport, so the map comes up only once it can be shown above that one. */
+.airport-chart .leaflet-container {
+  transition: opacity 250ms ease-out;
+}
+.airport-chart .leaflet-container.airport-map-hidden {
+  opacity: 0;
+  transition: none;
+}
+
+/*
+ * On the way down everything is already placed for the landing, so the names wait until they have their room, and the
+ * airport's own dot goes as its outline comes. While the airport is drawn it is out of sight.
+ */
+.airport-map-drawing .leaflet-map-pane > .leaflet-pane:not(.leaflet-tile-pane, .leaflet-marker-pane),
+.airport-map-descending .leaflet-marker-icon:not(.airport-marker),
+.airport-map-descending .airport-marker-label {
+  visibility: hidden;
+}
+.airport-map-descending .airport-marker.airport-marker-drawn {
+  animation: none;
+}
+.airport-map-descending .airport-marker-drawn .airport-marker-dot {
+  opacity: calc(1 - var(--chart-outline-shown, 0));
+}
+.airport-map-drawing .airport-marker-drawn .airport-marker-dot {
+  opacity: 1;
+}
+.airport-map-landing .leaflet-marker-icon:not(.airport-marker) {
+  animation: airport-drawing-in 300ms ease-out;
+}
+.airport-map-landing .airport-marker.airport-marker-drawn {
+  animation-duration: 1ms;
+}
+
 /* The globe lies over the flat map, and gives way to it where both draw the same picture. */
 .airport-globe {
   opacity: 0;

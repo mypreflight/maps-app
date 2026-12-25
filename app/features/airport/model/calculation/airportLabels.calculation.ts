@@ -19,6 +19,7 @@ const LABEL_GAP = 9;
 const LINE_HEIGHT = 16;
 const CODE_WIDTH = 36;
 const NAME_LETTER_WIDTH = 6.5;
+const CELL_SIZE = 128;
 
 function dotBox({ x, y }: PlacedAirport): Box {
   return { left: x - DOT_RADIUS, right: x + DOT_RADIUS, top: y - DOT_RADIUS, bottom: y + DOT_RADIUS };
@@ -34,23 +35,50 @@ function overlap(a: Box, b: Box): boolean {
   return a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
 }
 
+/** Boxes by the squares they touch, so that each is compared with its neighbours and not with every airport there is. */
+class BoxGrid {
+  private readonly cells = new Map<string, Box[]>();
+
+  add(box: Box) {
+    for (const key of this.keysOf(box)) {
+      const cell = this.cells.get(key);
+      if (cell === undefined) this.cells.set(key, [box]);
+      else cell.push(box);
+    }
+  }
+
+  touches(box: Box, except: Box): boolean {
+    return this.keysOf(box).some((key) =>
+      (this.cells.get(key) ?? []).some((other) => other !== except && overlap(box, other)),
+    );
+  }
+
+  private keysOf({ left, right, top, bottom }: Box): string[] {
+    const keys: string[] = [];
+    for (let column = Math.floor(left / CELL_SIZE); column <= Math.floor(right / CELL_SIZE); column++) {
+      for (let row = Math.floor(top / CELL_SIZE); row <= Math.floor(bottom / CELL_SIZE); row++) {
+        keys.push(`${column},${row}`);
+      }
+    }
+    return keys;
+  }
+}
+
+function byImportance({ airport: a }: PlacedAirport, { airport: b }: PlacedAirport): number {
+  return Number(isFlagship(b)) - Number(isFlagship(a)) || (a.icaoCode < b.icaoCode ? -1 : 1);
+}
+
 /** The airports whose label runs into no other dot or label. Flagship airports take their room first. */
 export function airportsWithLabel(placed: PlacedAirport[], showsNames: boolean): Set<string> {
-  const dots = placed.map((point) => ({ point, box: dotBox(point) }));
-  const byImportance = placed.toSorted(
-    (a, b) =>
-      Number(isFlagship(b.airport)) - Number(isFlagship(a.airport)) ||
-      a.airport.icaoCode.localeCompare(b.airport.icaoCode),
-  );
-  const taken: Box[] = [];
+  const taken = new BoxGrid();
+  const points = placed.toSorted(byImportance).map((point) => ({ point, dot: dotBox(point) }));
+  for (const { dot } of points) taken.add(dot);
   const labelled = new Set<string>();
 
-  for (const point of byImportance) {
+  for (const { point, dot } of points) {
     const box = labelBox(point, showsNames);
-    const isBlocked =
-      taken.some((other) => overlap(box, other)) || dots.some((dot) => dot.point !== point && overlap(box, dot.box));
-    if (isBlocked) continue;
-    taken.push(box);
+    if (taken.touches(box, dot)) continue;
+    taken.add(box);
     labelled.add(point.airport.id);
   }
   return labelled;
