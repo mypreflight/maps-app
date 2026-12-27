@@ -15,6 +15,7 @@ export const rick: Account = {
 };
 
 export const signIn = fn<Auth["signIn"]>(() => Promise.resolve());
+export const changeSource = fn<Auth["changeSource"]>(() => Promise.resolve());
 export const signOut = fn<Auth["signOut"]>(() => Promise.resolve());
 
 /** Holds a session for a story that reads what only someone signed in may, until the story ends. */
@@ -34,6 +35,10 @@ export function withAuth(account: Account | null, completeSignIn?: Auth["complet
         user,
         signIn,
         signOut,
+        changeSource: async (setting, source) => {
+          await changeSource(setting, source);
+          setUser((account) => account && { ...account, [setting]: source });
+        },
         completeSignIn: completeSignIn ?? (() => new Promise(() => undefined)),
         endSession: () => setUser(null),
       }),

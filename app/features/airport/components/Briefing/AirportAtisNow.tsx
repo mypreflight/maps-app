@@ -1,22 +1,27 @@
-import { useEffect, useId } from "react";
+import { useId } from "react";
 import { LuRadioTower } from "react-icons/lu";
 import { useAuth } from "~/app-state/useAuth";
 import { BriefingSectionHeader, RawReport } from "~/features/airport/components/Briefing/AirportWeatherNow";
-import { AtisSourceSwitch } from "~/features/airport/components/Library/AtisSourceSwitch";
+import { SourceButton } from "~/features/airport/components/Panel/Source/SourceButton";
 import { AtisAge } from "~/features/airport/components/Weather/AtisAge";
 import type { AirportWeather } from "~/features/airport/hooks/useAirportReports";
 import type { AtisChoice } from "~/features/airport/hooks/useAtisChoice";
 import { translateWeatherInformationType, translateWeatherSource } from "~/features/airport/i18n";
-import { type AirportWeatherReport, WeatherInformationType } from "~/features/airport/model/airport.model";
+import {
+  type AirportWeatherReport,
+  WeatherInformationType,
+  type WeatherSource,
+} from "~/features/airport/model/airport.model";
 import type { AtisEnd } from "~/features/airport/model/atis.model";
 import { resolveWeatherSource } from "~/features/airport/model/calculation/airport.calculation";
-import { atisReports } from "~/features/airport/model/calculation/atis.calculation";
 import { runwayClosers } from "~/features/airport/model/calculation/groundClosures.calculation";
 import { windComponents } from "~/features/airport/model/calculation/wind.calculation";
 import type { AirportClosures } from "~/features/airport/model/closure.model";
+import { atisSourceProvider } from "~/features/airport/model/mapper/airport.mapper";
 import { atisLetter, phoneticWord } from "~/features/airport/model/mapper/atis.mapper";
 import { toReportedClosures } from "~/features/airport/model/mapper/reportedClosures.mapper";
 import { metarWind } from "~/features/airport/model/mapper/wind.mapper";
+import { SOURCE_SETTINGS } from "~/features/airport/model/sourceSettings.model";
 import type { Wind } from "~/features/airport/model/wind.model";
 import type { Runway } from "~/features/runway";
 import { WindChip } from "~/features/runway/components/RunwayChips";
@@ -260,31 +265,23 @@ function AtisBlock({ report, runways, ownRunway, notams, wind, titled, isCurrent
 export function AirportAtisNow({ weather, choice, runways, ownRunway, notams, asked = null }: Props) {
   const { user } = useAuth();
   const reports = weather.status === "ready" ? weather.reports : [];
-  const { select } = choice;
   const askedKey = asked?.key ?? null;
-  const askedSource =
-    choice.sources.find((source) => atisReports(reports, source, null).some(({ id }) => id === asked?.reportId)) ??
-    null;
-
-  useEffect(() => {
-    if (askedKey !== null && askedSource !== null) {
-      select(askedSource);
-    }
-  }, [askedKey, askedSource, select]);
-
+  const inUse = choice.source === null ? null : atisSourceProvider(choice.source);
+  const { chosen, options } = SOURCE_SETTINGS.defaultAtisSource;
+  const nameOf = (source: WeatherSource) => options.find((option) => option.source === source)?.name;
   const wind = metarWind(reports, resolveWeatherSource(user?.defaultWeatherSource));
 
   return (
     <section aria-label="ATIS" className="@container flex min-w-0 flex-col gap-2">
       <BriefingSectionHeader
         title="ATIS"
-        aside={
-          choice.source !== null &&
-          choice.sources.length > 1 && (
-            <AtisSourceSwitch sources={choice.sources} selected={choice.source} onSelect={choice.select} />
-          )
-        }
+        aside={<SourceButton setting="defaultAtisSource" inUse={inUse ?? chosen(user)} />}
       />
+      {inUse !== null && inUse !== chosen(user) && (
+        <p className="text-xs text-gray-600 dark:text-gray-400">
+          No recent ATIS from {nameOf(chosen(user))}. This is the one from {nameOf(inUse)}.
+        </p>
+      )}
       {weather.status === "loading" ? (
         <span aria-busy="true" className="h-24 animate-pulse rounded-xl bg-gray-100 dark:bg-gray-800" />
       ) : choice.reports.length === 0 ? (

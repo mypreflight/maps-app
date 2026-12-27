@@ -15,6 +15,9 @@ export type Account = {
   defaultAtisSource: WeatherSource;
 };
 
+/** Whose weather and whose ATIS a person reads first, chosen here or in the app's settings. */
+export type SourceSetting = "defaultWeatherSource" | "defaultAtisSource";
+
 /** Where on this site someone was when they chose to sign in. */
 export type SignInOrigin = {
   path: string;

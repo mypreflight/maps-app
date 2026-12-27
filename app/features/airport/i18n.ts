@@ -1,4 +1,4 @@
-import { AtisSource, WeatherInformationType, WeatherSource } from "~/features/airport/model/airport.model";
+import { WeatherInformationType, WeatherSource } from "~/features/airport/model/airport.model";
 
 export function translateWeatherSource(source: WeatherSource): string {
   switch (source) {
@@ -12,15 +12,6 @@ export function translateWeatherSource(source: WeatherSource): string {
       return "FAA D-ATIS";
     case WeatherSource.AtisGuru:
       return "atis.guru";
-  }
-}
-
-export function translateAtisSource(source: AtisSource): string {
-  switch (source) {
-    case AtisSource.SayIntentions:
-      return "SayIntentions AI";
-    case AtisSource.Real:
-      return "Real";
   }
 }
 

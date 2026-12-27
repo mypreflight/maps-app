@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { useLocation, useNavigate } from "react-router";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 import { AirportMapPage } from "~/features/airport/components/AirportMapPage.client";
+import { WeatherSource } from "~/features/airport/model/airport.model";
 import { type HeldAnswer, serveAirports, warsaw } from "./support/airports";
 import { holdSession, rick, withAuth } from "./support/auth";
 
@@ -511,7 +512,24 @@ export const SignedInWithClosures: Story = {
     await expect(canvas.queryByRole("article")).toBeNull();
     await userEvent.click(canvas.getByRole("tab", { name: "ATIS" }));
     await expect(canvas.getByRole("article", { name: "ATIS K" })).toBeInTheDocument();
-    await expect(canvas.queryByRole("group", { name: "ATIS source" })).toBeNull();
+    await expect(canvas.getByRole("button", { name: "ATIS source: SayIntentions AI. Change" })).toBeInTheDocument();
+  },
+};
+
+/** The map goes by the source chosen. The real ATIS is five hours old, so choosing it leaves the other one in use. */
+export const SignedInWithoutRealAtis: Story = {
+  globals: LAPTOP,
+  decorators: [withAuth({ ...rick, defaultAtisSource: WeatherSource.FaaDatis })],
+  beforeEach: holdSession,
+  render: () => <LinkedPage />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await waitUntilLanded(canvasElement);
+    await userEvent.click(canvas.getByRole("tab", { name: "ATIS" }));
+    await expect(await canvas.findByRole("article", { name: "ATIS K" })).toBeInTheDocument();
+    await expect(canvas.getAllByRole("article")).toHaveLength(1);
+    await expect(canvas.getByRole("tabpanel")).toHaveTextContent("No recent ATIS from atis.guru and FAA");
+    await expect(canvas.getByRole("button", { name: "ATIS source: SayIntentions AI. Change" })).toBeInTheDocument();
   },
 };
 

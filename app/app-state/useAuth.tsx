@@ -1,4 +1,5 @@
 import { createContext, type ReactNode, useCallback, useContext, useEffect, useMemo, useState } from "react";
+import type { WeatherSource } from "~/features/airport/model/airport.model";
 import {
   clearAccount,
   readAccount,
@@ -7,7 +8,12 @@ import {
   takePendingSignIn,
 } from "~/features/auth/infra/authStorage";
 import { createCodeVerifier, createStateValue, deriveCodeChallenge } from "~/features/auth/infra/pkce";
-import { type Account, SessionEndedError, type SignInOrigin } from "~/features/auth/model/auth.model";
+import {
+  type Account,
+  SessionEndedError,
+  type SignInOrigin,
+  type SourceSetting,
+} from "~/features/auth/model/auth.model";
 import { toSignInUrl } from "~/features/auth/model/mapper/signInUrl.mapper";
 import { AuthService } from "~/features/auth/service";
 import { clearTokens, saveTokens } from "~/shared/lib/tokenStorage";
@@ -20,6 +26,8 @@ export type Auth = {
   /** Ends the sign-in the browser came back with, and answers where it began. Rejects when it isn't one of ours. */
   completeSignIn: (search: URLSearchParams) => Promise<SignInOrigin>;
   signOut: () => Promise<void>;
+  /** Saved on the account, so the app follows it too. */
+  changeSource: (setting: SourceSetting, source: WeatherSource) => Promise<void>;
   /** Makes a visitor of someone whose session the API says is over. */
   endSession: () => void;
 };
@@ -32,6 +40,7 @@ export const UseAuth = createContext<Auth>({
   signIn: nothing,
   completeSignIn: () => Promise.reject(new Error("Nobody can sign in here")),
   signOut: nothing,
+  changeSource: nothing,
   endSession: () => undefined,
 });
 
@@ -119,9 +128,23 @@ export function AuthProvider({ children }: Props) {
     clearTokens();
   }, []);
 
+  const changeSource = useCallback(
+    async (setting: SourceSetting, source: WeatherSource) => {
+      try {
+        const account = await service.changeSource(setting, source);
+        saveAccount(account);
+        setUser(account);
+      } catch (error) {
+        if (error instanceof SessionEndedError) endSession();
+        throw error;
+      }
+    },
+    [endSession],
+  );
+
   const auth = useMemo(
-    () => ({ user, signIn, completeSignIn, signOut, endSession }),
-    [user, signIn, completeSignIn, signOut, endSession],
+    () => ({ user, signIn, completeSignIn, signOut, changeSource, endSession }),
+    [user, signIn, completeSignIn, signOut, changeSource, endSession],
   );
 
   return <UseAuth.Provider value={auth}>{children}</UseAuth.Provider>;

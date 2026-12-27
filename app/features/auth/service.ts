@@ -1,6 +1,13 @@
-import type { Account, Tokens } from "~/features/auth/model/auth.model";
+import type { WeatherSource } from "~/features/airport/model/airport.model";
+import type { Account, SourceSetting, Tokens } from "~/features/auth/model/auth.model";
 import { fetchSignedIn } from "~/shared/api/fetchSignedIn";
 import { getMyPreflightApiHost } from "~/shared/lib/getMyPreflightApiHost";
+
+async function toAccount(response: Response): Promise<Account> {
+  const { id, name, email, defaultWeatherSource, defaultAtisSource } = (await response.json()) as Account;
+
+  return { id, name, email, defaultWeatherSource, defaultAtisSource };
+}
 
 export class AuthService {
   async redeemCode(code: string, codeVerifier: string): Promise<Tokens> {
@@ -15,10 +22,11 @@ export class AuthService {
   }
 
   async fetchAccount(): Promise<Account> {
-    const response = await fetchSignedIn("/user/me");
-    const { id, name, email, defaultWeatherSource, defaultAtisSource } = (await response.json()) as Account;
+    return toAccount(await fetchSignedIn("/user/me"));
+  }
 
-    return { id, name, email, defaultWeatherSource, defaultAtisSource };
+  async changeSource(setting: SourceSetting, source: WeatherSource): Promise<Account> {
+    return toAccount(await fetchSignedIn("/user/me", "PATCH", { [setting]: source }));
   }
 
   async signOut(): Promise<void> {

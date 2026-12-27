@@ -4,7 +4,7 @@ import { useAuth } from "~/app-state/useAuth";
 import { FlightCategoryBadge } from "~/features/airport/components/Briefing/FlightCategoryBadge";
 import { TafTimelineBar } from "~/features/airport/components/Briefing/TafTimelineBar";
 import { WeatherReadingTile } from "~/features/airport/components/Briefing/WeatherReadingTile";
-import { WeatherSourceSwitch } from "~/features/airport/components/Library/WeatherSourceSwitch";
+import { SourceButton } from "~/features/airport/components/Panel/Source/SourceButton";
 import type { AirportWeather } from "~/features/airport/hooks/useAirportReports";
 import { translateWeatherSource } from "~/features/airport/i18n";
 import {
@@ -180,10 +180,9 @@ type MetarSectionProps = {
   report: AirportWeatherReport;
   now: Date;
   source: WeatherSource;
-  onSelectSource: (source: WeatherSource) => void;
 };
 
-function MetarSection({ report, now, source, onSelectSource }: MetarSectionProps) {
+function MetarSection({ report, now, source }: MetarSectionProps) {
   const metar = useMemo(() => decodeMetar(report.content, new Date(report.lastFetched)), [report]);
   const category = flightCategory(metar);
   const observedAt = metar.observedAt ?? issuedAt(report);
@@ -194,7 +193,7 @@ function MetarSection({ report, now, source, onSelectSource }: MetarSectionProps
       <BriefingSectionHeader
         title="Observation"
         badge={category === null ? undefined : <FlightCategoryBadge category={category} />}
-        aside={<WeatherSourceSwitch selected={source} onSelect={onSelectSource} />}
+        aside={<SourceButton setting="defaultWeatherSource" inUse={source} />}
       />
       <p className="text-xs text-gray-500 dark:text-gray-400">
         METAR observed{" "}
@@ -276,7 +275,7 @@ function WeatherSkeleton() {
 
 export function AirportWeatherNow({ weather }: Props) {
   const { user } = useAuth();
-  const [source, setSource] = useState(resolveWeatherSource(user?.defaultWeatherSource));
+  const source = resolveWeatherSource(user?.defaultWeatherSource);
   const now = useNow(MINUTE_MS);
 
   if (weather.status === "loading") {
@@ -301,12 +300,12 @@ export function AirportWeatherNow({ weather }: Props) {
         <section aria-label="Observation" className="flex flex-col gap-2">
           <BriefingSectionHeader
             title="Observation"
-            aside={<WeatherSourceSwitch selected={source} onSelect={setSource} />}
+            aside={<SourceButton setting="defaultWeatherSource" inUse={source} />}
           />
           <WeatherNote>No METAR from {translateWeatherSource(source)}.</WeatherNote>
         </section>
       ) : (
-        <MetarSection report={metar} now={now} source={source} onSelectSource={setSource} />
+        <MetarSection report={metar} now={now} source={source} />
       )}
       {taf === null ? (
         <section aria-label="Forecast" className="flex flex-col gap-2">
