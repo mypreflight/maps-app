@@ -22,4 +22,6 @@
   --text-2xs: 0.6875rem;
   --tracking-wide: 0.06em;
   --tracking-wider: 0.08em;
+  --color-ground-closed: #f71365;
+  --color-ground-closed-dark: #e9155f;
 }

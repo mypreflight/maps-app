@@ -34,6 +34,8 @@ type Tile = {
   taxiways: Strip[];
 };
 
+type TileKey = Pick<Tile, "column" | "row">;
+
 type Corner = {
   x: number;
   y: number;
@@ -54,6 +56,10 @@ function stripsAlong(points: PlanePoint[], half: number): Strip[] {
   });
 }
 
+function keyOf({ column, row }: TileKey): string {
+  return `${column},${row}`;
+}
+
 function tilesCovering(taxiways: Strip[]): Tile[] {
   const tiles = new Map<string, Tile>();
   const reach = MARGIN_M + CORNER_RADIUS_M + TAXIWAY_WIDTH_M / 2;
@@ -62,7 +68,7 @@ function tilesCovering(taxiways: Strip[]): Tile[] {
     const [bottom, top] = [Math.min(strip.from[1], strip.to[1]), Math.max(strip.from[1], strip.to[1])];
     for (let column = Math.floor((left - reach) / TILE_M); column <= Math.floor((right + reach) / TILE_M); column++) {
       for (let row = Math.floor((bottom - reach) / TILE_M); row <= Math.floor((top + reach) / TILE_M); row++) {
-        const key = `${column},${row}`;
+        const key = keyOf({ column, row });
         const tile = tiles.get(key) ?? { column, row, taxiways: [] };
         tile.taxiways.push(strip);
         tiles.set(key, tile);
@@ -214,10 +220,19 @@ function simplifiedRing(ring: PlanePoint[]): PlanePoint[] {
   ];
 }
 
-function pavementIn(tile: Tile, runways: Strip[]): PlanePoint[][] {
-  const corner = { x: tile.column * TILE_M - MARGIN_M, y: tile.row * TILE_M - MARGIN_M };
-  const taxiways = new Float32Array(GRID_CELLS * GRID_CELLS).fill(FAR_M);
-  for (const strip of tile.taxiways) stamp(taxiways, corner, strip, CORNER_RADIUS_M + 2 * CELL_M);
+function cornerOf({ column, row }: Tile): Corner {
+  return { x: column * TILE_M - MARGIN_M, y: row * TILE_M - MARGIN_M };
+}
+
+function distancesTo(strips: Strip[], corner: Corner): Float32Array {
+  const grid = new Float32Array(GRID_CELLS * GRID_CELLS).fill(FAR_M);
+  for (const strip of strips) stamp(grid, corner, strip, CORNER_RADIUS_M + 2 * CELL_M);
+  return grid;
+}
+
+function pavementGrid(tile: Tile, runways: Strip[]): Float32Array {
+  const corner = cornerOf(tile);
+  const taxiways = distancesTo(tile.taxiways, corner);
   const runway = runwayGrid(corner, runways);
   const strips = taxiways.map((distance, index) => Math.min(distance, runway[index]));
   const offset = new Float32Array(GRID_CELLS * GRID_CELLS).fill(FAR_M);
@@ -226,26 +241,177 @@ function pavementIn(tile: Tile, runways: Strip[]): PlanePoint[][] {
     for (const strip of stripsAlong(points, 0)) stamp(offset, corner, strip, CORNER_RADIUS_M + CELL_M, strips);
   }
   const isOutside = (cell: number) => cell < MARGIN_CELLS - 1 || cell > GRID_CELLS - MARGIN_CELLS;
-  const closed = strips.map((distance, index) => {
+  return strips.map((distance, index) => {
     if (isOutside(index % GRID_CELLS) || isOutside(Math.floor(index / GRID_CELLS))) return FAR_M;
     const rounded = distance > 0 && distance < CORNER_RADIUS_M ? CORNER_RADIUS_M - offset[index] : distance;
     return Math.max(rounded, -runway[index]);
   });
+}
+
+function pavementIn(tile: Tile, runways: Strip[]): PlanePoint[][] {
   const isByTaxiway = (ring: PlanePoint[]) =>
     ring.some((point) =>
       tile.taxiways.some(({ from, to, half }) => distanceToSegment(point, from, to) - half < TOUCHES_TAXIWAY_M),
     );
-  return outlinesOf(closed, 0, corner)
+  return outlinesOf(pavementGrid(tile, runways), 0, cornerOf(tile))
     .filter((ring) => ring.length > 3 && areaOf(ring) > SMALLEST_AREA_M2 && isByTaxiway(ring))
     .map(simplifiedRing);
+}
+
+function halfWidthOf({ ref }: Taxiway): number {
+  return (ref === null ? CONNECTOR_WIDTH_M : TAXIWAY_WIDTH_M) / 2;
+}
+
+type Line = {
+  points: PlanePoint[];
+  half: number;
+  taxiway: Taxiway;
+};
+
+type FlatEnd = {
+  at: PlanePoint;
+  outward: PlanePoint;
+};
+
+const STEP_M = 1.5;
+const JOINS_M = 1;
+const STRAIGHT_TOLERANCE_M = 0.01;
+const BESIDE_AN_EDGE_M = 5;
+
+function stepped(points: PlanePoint[]): PlanePoint[] {
+  return [
+    points[0],
+    ...points.slice(1).flatMap((to, index) => {
+      const from = points[index];
+      const count = Math.max(1, Math.ceil(Math.hypot(to[0] - from[0], to[1] - from[1]) / STEP_M));
+      return Array.from({ length: count }, (_, part): PlanePoint => {
+        const share = (part + 1) / count;
+        return [from[0] + (to[0] - from[0]) * share, from[1] + (to[1] - from[1]) * share];
+      });
+    }),
+  ];
+}
+
+function runsOutside(line: Line, runways: Strip[]): Line[] {
+  const runs: PlanePoint[][] = [[]];
+  for (const point of line.points) {
+    if (runways.every((runway) => distanceToRunway(point, runway) > 0)) runs[runs.length - 1].push(point);
+    else if (runs[runs.length - 1].length > 0) runs.push([]);
+  }
+  return runs
+    .filter((run) => run.length > 1)
+    .map((points) => ({ ...line, points: simplified(points, STRAIGHT_TOLERANCE_M) }));
+}
+
+function isOn(point: PlanePoint, { points, half }: Line): boolean {
+  return points.slice(1).some((to, index) => distanceToSegment(point, points[index], to) < half);
+}
+
+/** An open taxiway that only ends on a closed one stops at its edge, so it takes nothing from it. */
+function withoutEndsOn(line: Line, closed: Line[]): Line {
+  const points = stepped(line.points);
+  const isClear = (point: PlanePoint) => !closed.some((other) => isOn(point, other));
+  const first = points.findIndex(isClear);
+  return {
+    ...line,
+    points:
+      first === -1 ? [] : simplified(points.slice(first, points.findLastIndex(isClear) + 1), STRAIGHT_TOLERANCE_M),
+  };
+}
+
+function lengthOf(points: PlanePoint[]): number {
+  return points
+    .slice(1)
+    .reduce((sum, to, index) => sum + Math.hypot(to[0] - points[index][0], to[1] - points[index][1]), 0);
+}
+
+function stripsByTile(strips: Strip[]): Map<string, Strip[]> {
+  return new Map(tilesCovering(strips).map((tile) => [keyOf(tile), tile.taxiways]));
+}
+
+function flatEndsOf(closed: Line[], runways: Strip[]): FlatEnd[] {
+  return closed.flatMap((line) =>
+    [line.points, [...line.points].reverse()].flatMap((points): FlatEnd[] => {
+      const [at, before] = [points[0], points[1]];
+      const meetsRunway = runways.some((runway) => distanceToRunway(at, runway) < 2 * STEP_M);
+      const continues = closed.some((other) => other !== line && isOn(at, { ...other, half: JOINS_M }));
+      if (meetsRunway || continues) return [];
+      const length = Math.hypot(at[0] - before[0], at[1] - before[1]) || 1;
+      return [{ at, outward: [(at[0] - before[0]) / length, (at[1] - before[1]) / length] }];
+    }),
+  );
+}
+
+function pastEnd([x, y]: PlanePoint, ends: FlatEnd[]): number {
+  return ends.reduce((farthest, { at, outward }) => {
+    const [east, north] = [x - at[0], y - at[1]];
+    if (Math.hypot(east, north) > CORNER_RADIUS_M + TAXIWAY_WIDTH_M / 2) return farthest;
+    return Math.max(farthest, east * outward[0] + north * outward[1]);
+  }, -FAR_M);
+}
+
+/**
+ * The part of the pavement that belongs to closed taxiways: their own width with their share of each rounded corner,
+ * cut square where the closure ends and giving way to an open taxiway that passes through.
+ */
+export function closedPavement(closed: Taxiway[], open: Taxiway[], runways: RunwayStrip[]): Pavement[] {
+  if (closed.length === 0) return [];
+  const { toPoint, toPosition } = planeAt(closed[0].path[0]);
+  const runwayStrips = runways.map(({ from, to, width }) => ({
+    from: toPoint(from),
+    to: toPoint(to),
+    half: width / 2,
+  }));
+  const lineOf = (taxiway: Taxiway): Line => ({
+    points: stepped(taxiway.path.map(toPoint)),
+    half: halfWidthOf(taxiway),
+    taxiway,
+  });
+  const stripsOf = (lines: Line[]) => lines.flatMap(({ points, half }) => stripsAlong(points, half));
+  const pathStrips = (taxiway: Taxiway) => stripsAlong(taxiway.path.map(toPoint), halfWidthOf(taxiway));
+  const closedLines = closed.map(lineOf).flatMap((line) => runsOutside(line, runwayStrips));
+  const closedIn = stripsByTile(stripsOf(closedLines));
+  const isNearClosed = (tile: TileKey) => closedIn.has(keyOf(tile));
+  const openNear = open.filter((taxiway) => tilesCovering(pathStrips(taxiway)).some(isNearClosed));
+  const openLines = openNear
+    .map(lineOf)
+    .flatMap((line) => runsOutside(line, runwayStrips))
+    .map((line) => withoutEndsOn(line, closedLines))
+    .filter(({ points }) => lengthOf(points) > TAXIWAY_WIDTH_M);
+  const openIn = stripsByTile(stripsOf(openLines));
+  const letteredIn = stripsByTile(stripsOf(openLines.filter(({ taxiway }) => taxiway.ref !== null)));
+  const ends = flatEndsOf(closedLines, runwayStrips);
+  return tilesCovering([...closed, ...openNear].flatMap(pathStrips))
+    .filter(isNearClosed)
+    .map((tile) => {
+      const corner = cornerOf(tile);
+      const toClosed = distancesTo(closedIn.get(keyOf(tile)) ?? [], corner);
+      const toOpen = distancesTo(openIn.get(keyOf(tile)) ?? [], corner);
+      const toLettered = distancesTo(letteredIn.get(keyOf(tile)) ?? [], corner);
+      const grid = pavementGrid(tile, runwayStrips).map((pavement, index) => {
+        const own = Math.max(toClosed[index] - Math.max(0, toOpen[index]), toClosed[index] - CORNER_RADIUS_M);
+        const inside = Math.max(pavement, own, -toLettered[index]);
+        if (inside > BESIDE_AN_EDGE_M) return inside;
+        const point: PlanePoint = [
+          corner.x + (index % GRID_CELLS) * CELL_M,
+          corner.y + Math.floor(index / GRID_CELLS) * CELL_M,
+        ];
+        return Math.max(inside, pastEnd(point, ends));
+      });
+      return {
+        id: keyOf(tile),
+        rings: outlinesOf(grid, 0, corner)
+          .filter((ring) => ring.length > 3 && areaOf(ring) > SMALLEST_AREA_M2)
+          .map((ring) => simplifiedRing(ring).map(toPosition)),
+      };
+    })
+    .filter(({ rings }) => rings.length > 0);
 }
 
 export function taxiwayPavement(taxiways: Taxiway[], runways: RunwayStrip[]): Pavement[] {
   if (taxiways.length === 0) return [];
   const { toPoint, toPosition } = planeAt(taxiways[0].path[0]);
-  const strips = taxiways.flatMap(({ ref, path }) =>
-    stripsAlong(path.map(toPoint), (ref === null ? CONNECTOR_WIDTH_M : TAXIWAY_WIDTH_M) / 2),
-  );
+  const strips = taxiways.flatMap((taxiway) => stripsAlong(taxiway.path.map(toPoint), halfWidthOf(taxiway)));
   const runwayStrips = runways.map(({ from, to, width }) => ({
     from: toPoint(from),
     to: toPoint(to),

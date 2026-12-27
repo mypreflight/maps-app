@@ -1,12 +1,14 @@
 import { Button } from "flowbite-react";
 import type { ReactNode } from "react";
 import { LuCalendar } from "react-icons/lu";
+import { useLocation } from "react-router";
+import { useAuth } from "~/app-state/useAuth";
 import logo from "~/assets/logo.svg";
 import { Fact } from "~/features/airport/components/Panel/Fact";
+import { AtisScene } from "~/features/airport/components/Panel/Scene/AtisScene";
 import { NotamScene } from "~/features/airport/components/Panel/Scene/NotamScene";
 import { WeatherScene } from "~/features/airport/components/Panel/Scene/WeatherScene";
 import type { SignedInTab } from "~/features/airport/model/airportTab.model";
-import { signInLink } from "~/features/airport/model/mapper/signInLink.mapper";
 
 type Offer = {
   title: string;
@@ -17,8 +19,13 @@ type Offer = {
 const OFFERS: Record<SignedInTab, Offer> = {
   weather: {
     title: "Weather is for signed-in users",
-    contents: "METAR, TAF and ATIS",
+    contents: "METAR and TAF",
     scene: <WeatherScene />,
+  },
+  atis: {
+    title: "ATIS is for signed-in users",
+    contents: "And the runways in use",
+    scene: <AtisScene />,
   },
   notams: {
     title: "NOTAMs are for signed-in users",
@@ -28,12 +35,13 @@ const OFFERS: Record<SignedInTab, Offer> = {
 };
 
 type Props = {
-  airportId: string;
   tab: SignedInTab;
 };
 
-/** What stands in a tab that only the app fills. Nobody can sign up before January 2027, so it says when. */
-export function SignInPanel({ airportId, tab }: Props) {
+/** What a visitor finds in a tab for signed-in users. Signing in comes back to the same tab. Nobody can sign up before January 2027, so it says when. */
+export function SignInPanel({ tab }: Props) {
+  const { signIn } = useAuth();
+  const { pathname } = useLocation();
   const { title, contents, scene } = OFFERS[tab];
 
   return (
@@ -57,8 +65,7 @@ export function SignInPanel({ airportId, tab }: Props) {
             <p>January 2027</p>
           </Fact>
           <Button
-            as="a"
-            href={signInLink(airportId, tab)}
+            onClick={() => signIn({ path: pathname, tab })}
             color="indigo"
             pill
             className="h-11 w-37 text-[0.9375rem] font-semibold"

@@ -10,17 +10,20 @@ import { uprightRotation } from "~/features/runway/model/calculation/runwayMarki
 import type { RunwayThreshold } from "~/features/runway/model/runwayMarkings.model";
 import { escapeHtml } from "~/shared/lib/escapeHtml";
 
+export type IlsStatus = "closed" | "in-use" | "unknown";
+
 type Props = {
   threshold: RunwayThreshold;
   course: string;
   localizer: Navaid;
+  status: IlsStatus;
 };
 
 const ONE_LABEL_FROM_PX = 170;
 const BOTH_LABELS_FROM_PX = 420;
 const LABEL_GAP_PX = 8;
 
-export function IlsApproach({ threshold, course, localizer }: Props) {
+export function IlsApproach({ threshold, course, localizer, status }: Props) {
   const map = useMap();
   const [zoom, setZoom] = useState(map.getZoom());
   useMapEvents({ zoomend: () => setZoom(map.getZoom()) });
@@ -48,8 +51,20 @@ export function IlsApproach({ threshold, course, localizer }: Props) {
 
   return (
     <AirportPaneLayer pane={ILS_PANE}>
-      <PrecisePolygon positions={feather.open} className="chart-ils chart-ils--open" interactive={false} weight={2} />
-      <PrecisePolygon positions={feather.shaded} className="chart-ils" interactive={false} weight={2} />
+      <PrecisePolygon
+        key={`open-${status}`}
+        positions={feather.open}
+        className={`chart-ils chart-ils--${status} chart-ils--open`}
+        interactive={false}
+        weight={2}
+      />
+      <PrecisePolygon
+        key={`shaded-${status}`}
+        positions={feather.shaded}
+        className={`chart-ils chart-ils--${status}`}
+        interactive={false}
+        weight={2}
+      />
       {labels.map((position) => (
         <Marker key={position.join()} position={position} icon={icon} interactive={false} keyboard={false} />
       ))}

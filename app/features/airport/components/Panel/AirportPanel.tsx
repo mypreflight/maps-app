@@ -27,6 +27,8 @@ type Props = {
 const RESULTS =
   "fixed inset-x-0 top-[calc(var(--safe-top)+4rem)] bottom-0 z-10 overflow-y-auto overscroll-contain pb-(--safe-bottom) animate-in fade-in fill-mode-backwards delay-75 duration-200 motion-reduce:animate-none md:hidden";
 const PAGE = "[grid-area:1/1] min-w-0 transition-[opacity,visibility] duration-[180ms] motion-reduce:transition-none";
+/** In view however far down a long tab is scrolled, and the tab is still there afterwards. */
+const FILTERS = "sticky top-0 h-full max-h-[62dvh] md:hidden";
 const PAGE_AWAY = "max-md:invisible max-md:opacity-0";
 const SETTLE = "duration-[360ms] ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none";
 
@@ -113,7 +115,7 @@ export function AirportPanel({
             )}
             {!isSearchOpen && children}
           </div>
-          {filters !== null && <div className={twMerge(PAGE, "md:hidden", !isFiltering && PAGE_AWAY)}>{filters}</div>}
+          {filters !== null && <div className={twMerge(PAGE, FILTERS, !isFiltering && PAGE_AWAY)}>{filters}</div>}
         </div>
         {isSearchOpen && <div className={RESULTS}>{children}</div>}
       </div>

@@ -3,7 +3,9 @@ import { useEffect, useState } from "react";
 import { useLocation, useNavigate } from "react-router";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 import { AirportMapPage } from "~/features/airport/components/AirportMapPage.client";
+import { WeatherSource } from "~/features/airport/model/airport.model";
 import { type HeldAnswer, serveAirports, warsaw } from "./support/airports";
+import { holdSession, rick, withAuth } from "./support/auth";
 
 function RoutedPage() {
   const code = useLocation().pathname.slice(1);
@@ -24,6 +26,22 @@ function findFilters(canvas: Canvas) {
 
 async function openFilters(canvas: Canvas) {
   await userEvent.click(await findFilters(canvas));
+}
+
+/** A press during the landing takes the map over and stops it, so wait until the outline of the airport no longer moves or grows. */
+async function waitUntilLanded(canvasElement: HTMLElement) {
+  const shape = () => canvasElement.querySelector(".airport-shape-polygon");
+  const measure = () => JSON.stringify(shape()?.getBoundingClientRect());
+  const isLarge = () => (shape()?.getBoundingClientRect().width ?? 0) > 20;
+  let [last, since] = [measure(), Date.now()];
+  await waitFor(
+    () => {
+      const now = measure();
+      if (now !== last) [last, since] = [now, Date.now()];
+      if (!isLarge() || Date.now() - since < 700) throw new Error("The map still moves");
+    },
+    { timeout: 15_000 },
+  );
 }
 
 /** The page as a link opens it: built for its airport, and with the airports still to load. */
@@ -222,7 +240,7 @@ export const PhoneSearch: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await userEvent.type(await canvas.findByLabelText("Search airports"), "gda");
-    await expect(await canvas.findByRole("link", { name: /EPGD/ })).toBeVisible();
+    await waitFor(() => expect(canvas.getByRole("link", { name: /EPGD/ })).toBeVisible());
     await userEvent.click(canvas.getByRole("button", { name: "Cancel" }));
     await waitFor(() => expect(canvas.queryByRole("link", { name: /EPGD/ })).toBeNull());
     await expect(canvas.getByLabelText("Search airports")).toHaveValue("");
@@ -283,7 +301,7 @@ export const PhoneWithoutSheet: Story = {
     const canvas = within(canvasElement);
     const handle = () => canvas.queryByRole("button", { name: /the airport$/ });
     await expect(handle()).toBeNull();
-    await expect(canvas.queryByRole("link", { name: "Sign in to mypreflight" })).toBeNull();
+    await expect(canvas.queryByRole("button", { name: "Sign in to mypreflight" })).toBeNull();
     await userEvent.type(canvas.getByLabelText("Search airports"), "waw{Enter}");
     await waitFor(() => expect(handle()).toBeVisible());
     await expect(canvas.queryByRole("link", { name: "Close the airport" })).toBeNull();
@@ -309,14 +327,14 @@ export const PhoneSearchAtRest: Story = {
     const canvas = within(canvasElement);
     const search = canvas.getByLabelText("Search airports");
     await userEvent.click(search);
-    await waitFor(() => expect(canvas.getByRole("link", { name: "Sign in to mypreflight" })).toBeVisible());
+    await waitFor(() => expect(canvas.getByRole("button", { name: "Sign in to mypreflight" })).toBeVisible());
     await expect(canvas.queryByRole("heading", { level: 2 })).toBeNull();
     const map = canvasElement.querySelector(".leaflet-container");
     map?.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }));
     await waitFor(() => expect(canvas.queryByRole("button", { name: "Cancel" })).toBeNull());
 
     await userEvent.type(search, "gda");
-    await expect(canvas.queryByRole("link", { name: "Sign in to mypreflight" })).toBeNull();
+    await expect(canvas.queryByRole("button", { name: "Sign in to mypreflight" })).toBeNull();
     await userEvent.click(await canvas.findByRole("link", { name: /EPGD/ }));
     await waitFor(() => expect(canvas.queryByRole("button", { name: "Cancel" })).toBeNull());
     await expect(search).not.toHaveFocus();
@@ -465,5 +483,108 @@ export const TurnedWithTwoFingers: Story = {
     twist(60);
     await waitFor(() => expect(canvas.getByRole("button", { name: "Turn north up" })).toBeVisible());
     await expect(Number.parseFloat(map.style.transform.replace("rotate(", ""))).toBeCloseTo(45);
+    /** The next story takes the map away, and Leaflet fails when that happens during the zoom a pinch ends with. */
+    await waitFor(() => expect(map.querySelector(".leaflet-zoom-anim")).toBeNull());
+  },
+};
+
+/** Someone signed in sees what is closed in red. A click on it names who closes it, which opens there in the card. */
+export const SignedInWithClosures: Story = {
+  globals: LAPTOP,
+  decorators: [withAuth(rick)],
+  beforeEach: holdSession,
+  render: () => <LinkedPage />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const closed = () => canvasElement.querySelector(".chart-pavement--closed");
+    await waitUntilLanded(canvasElement);
+    await waitFor(() => expect(closed()).not.toBeNull());
+    await expect(await canvas.findByRole("button", { name: "1 closure not on the map" })).toBeVisible();
+    const hit = canvasElement.querySelector(".chart-closed-hit");
+    if (hit === null) throw new Error("Nothing closed takes a click");
+    const { left, top, width, height } = hit.getBoundingClientRect();
+    const at = { bubbles: true, clientX: left + width / 2, clientY: top + height / 2 };
+    for (const type of ["mousedown", "mouseup", "click"]) hit.dispatchEvent(new MouseEvent(type, at));
+    await userEvent.click(await canvas.findByRole("button", { name: "Open NOTAM A5501/26" }));
+    await expect(await canvas.findByRole("tab", { name: "NOTAMs", selected: true })).toBeInTheDocument();
+    await waitFor(() => expect(canvas.getByRole("article", { name: "NOTAM A5501/26" })).toHaveFocus());
+    await userEvent.click(canvas.getByRole("tab", { name: "Weather" }));
+    await expect(canvas.queryByRole("article")).toBeNull();
+    await userEvent.click(canvas.getByRole("tab", { name: "ATIS" }));
+    await expect(canvas.getByRole("article", { name: "ATIS K" })).toBeInTheDocument();
+    await expect(canvas.getByRole("button", { name: "ATIS source: SayIntentions AI. Change" })).toBeInTheDocument();
+  },
+};
+
+/** The map goes by the source chosen. The real ATIS is five hours old, so choosing it leaves the other one in use. */
+export const SignedInWithoutRealAtis: Story = {
+  globals: LAPTOP,
+  decorators: [withAuth({ ...rick, defaultAtisSource: WeatherSource.FaaDatis })],
+  beforeEach: holdSession,
+  render: () => <LinkedPage />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await waitUntilLanded(canvasElement);
+    await userEvent.click(canvas.getByRole("tab", { name: "ATIS" }));
+    await expect(await canvas.findByRole("article", { name: "ATIS K" })).toBeInTheDocument();
+    await expect(canvas.getAllByRole("article")).toHaveLength(1);
+    await expect(canvas.getByRole("tabpanel")).toHaveTextContent("No recent ATIS from atis.guru and FAA");
+    await expect(canvas.getByRole("button", { name: "ATIS source: SayIntentions AI. Change" })).toBeInTheDocument();
+  },
+};
+
+/** Another airport starts without the closures of the last one, even where both have a taxiway A1. */
+export const SignedInAnotherAirport: Story = {
+  globals: LAPTOP,
+  decorators: [withAuth(rick)],
+  beforeEach: holdSession,
+  render: () => <LinkedPage />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const closed = () => canvasElement.querySelector(".chart-pavement--closed");
+    await waitUntilLanded(canvasElement);
+    await waitFor(() => expect(closed()).not.toBeNull());
+    await userEvent.type(canvas.getByLabelText("Search airports"), "EDDL{Enter}");
+    await expect(await canvas.findByRole("heading", { name: "Düsseldorf" })).toBeInTheDocument();
+    let seen = 0;
+    for (const until = Date.now() + 3000; Date.now() < until; ) {
+      if (closed() !== null) seen += 1;
+      await new Promise(requestAnimationFrame);
+    }
+    await expect(seen).toBe(0);
+    await expect(canvas.queryByRole("button", { name: /not on the map/ })).toBeNull();
+    await userEvent.click(canvas.getByRole("tab", { name: "NOTAMs" }));
+    await expect(canvas.queryByRole("article")).toBeNull();
+    await waitUntilLanded(canvasElement);
+  },
+};
+
+/** A session ended on another device: the page becomes a visitor's instead of keeping what was closed. */
+export const SessionOver: Story = {
+  globals: LAPTOP,
+  decorators: [withAuth(rick)],
+  render: () => <LinkedPage />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await waitUntilLanded(canvasElement);
+    await userEvent.click(canvas.getByRole("tab", { name: "NOTAMs" }));
+    await expect(canvas.getByRole("tabpanel")).toHaveTextContent("NOTAMs are for signed-in users");
+    await expect(canvasElement.querySelector(".chart-pavement--closed")).toBeNull();
+    await expect(canvas.queryByRole("button", { name: /^Account: / })).toBeNull();
+  },
+};
+
+/** A visitor's map says nothing of what is closed, and asks for none of it. */
+export const VisitorWithoutClosures: Story = {
+  globals: LAPTOP,
+  render: () => <LinkedPage />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await waitUntilLanded(canvasElement);
+    await findFilters(canvas);
+    await expect(canvasElement.querySelector(".chart-pavement--closed")).toBeNull();
+    await expect(canvas.queryByRole("button", { name: /not on the map/ })).toBeNull();
+    await userEvent.click(canvas.getByRole("tab", { name: "Weather" }));
+    await expect(canvas.getByRole("tabpanel")).toHaveTextContent("Weather is for signed-in users");
   },
 };

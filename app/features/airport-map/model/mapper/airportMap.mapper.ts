@@ -138,7 +138,12 @@ export function hasTaxiways({ taxiways }: GroundDetail): boolean {
 export function toAirportMap(ground: GroundDetail, records: AirportRecords): AirportMap {
   const { runways, terminals, parkingPositions, gates } = records;
   const ribbons = computeRunwayRibbons(runways);
-  const runwayStrips = ribbons.map(({ centerline: [from, to], width }) => ({ from, to, width }));
+  const runwayStrips = ribbons.map(({ centerline: [from, to], ends, width }) => ({
+    designators: ends.map(({ designator }) => designator),
+    from,
+    to,
+    width,
+  }));
   const taxiways = smoothTaxiways(ground.taxiways.filter(({ inUse }) => inUse).map(toTaxiway));
   const standLines = ground.standLines.map(({ id, name, path }) => ({ id, ref: name, path: toPath(path) }));
   const joinedStandLines = joinStandLines(smoothTaxiways(standLines), taxiways);

@@ -38,7 +38,7 @@ export const OneAirport: Story = {
     await expect(canvas.getByRole("link", { name: "OpenStreetMap contributors" })).toBeVisible();
     await expect(canvas.getByRole("button", { name: "Zoom in" })).toBeVisible();
     await expect(canvas.queryByLabelText("Search airports")).toBeNull();
-    await expect(canvas.queryByRole("link", { name: "Sign in to mypreflight" })).toBeNull();
+    await expect(canvas.queryByRole("button", { name: "Sign in to mypreflight" })).toBeNull();
     await expect(canvas.queryByRole("button", { name: /Switch to/ })).toBeNull();
   },
 };

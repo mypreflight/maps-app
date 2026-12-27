@@ -1,6 +1,16 @@
-import { AerodromeType, type Airport, type AirportMarker } from "~/features/airport/model/airport.model";
+import {
+  AerodromeType,
+  type Airport,
+  type AirportMarker,
+  type AirportWeatherReport,
+  WeatherInformationType,
+  WeatherSource,
+} from "~/features/airport/model/airport.model";
+import { type AirportClosures, ClosureExtent, ClosureFacility } from "~/features/airport/model/closure.model";
 import type { AirportRecords } from "~/features/airport-map/model/airportMap.model";
 import { type GroundDetail, NO_GROUND_DETAIL } from "~/features/ground-detail/model/groundDetail.model";
+import { type Notam, NotamSource } from "~/features/notam/model/notam.model";
+import { HOUR_MS } from "~/shared/lib/time";
 
 export const warsaw: AirportMarker = {
   id: "616cbdd7-ccfc-4687-8cf6-1e7236435046",
@@ -97,6 +107,109 @@ const warsawGround: GroundDetail = {
   ],
 };
 
+const hoursAgo = (hours: number) => new Date(Date.now() - hours * HOUR_MS).toISOString();
+
+function icaoTime(hours: number): string {
+  const [day, time] = hoursAgo(hours).split("T");
+  return `${day.slice(8)}${time.slice(0, 2)}${time.slice(3, 5)}Z`;
+}
+
+function reportOf(
+  source: WeatherSource,
+  informationType: WeatherInformationType,
+  content: string,
+): AirportWeatherReport {
+  return {
+    id: `${source}-${informationType}`,
+    source,
+    informationType,
+    content,
+    lastFetched: hoursAgo(0),
+    publishedAt: null,
+    arrivalRunways: [],
+    departureRunways: [],
+    closures: [],
+    hasUnreadClosures: false,
+  };
+}
+
+/**
+ * An ATIS that closes taxiway A1, which the map draws red, and part of taxiway B, which it can only say. The real one is
+ * from five hours ago, so nothing of it may show.
+ */
+export function warsawWeather(): AirportWeatherReport[] {
+  const closed = { facility: ClosureFacility.Taxiway, from: null, to: null, isLimited: false, maxWingspan: null };
+  return [
+    reportOf(
+      WeatherSource.AviationWeatherGov,
+      WeatherInformationType.Metar,
+      `EPWA ${icaoTime(0.3)} 29012KT 9999 BKN014 04/01 Q1009 NOSIG`,
+    ),
+    {
+      ...reportOf(
+        WeatherSource.SayIntentions,
+        WeatherInformationType.Atis,
+        "WARSAW CHOPIN INFORMATION K. LANDING RUNWAY 33. TWY A1 CLSD. TWY B PARTLY CLSD.",
+      ),
+      closures: [
+        { ...closed, name: "A1", extent: ClosureExtent.Whole, text: "TWY A1 CLSD" },
+        { ...closed, name: "B", extent: ClosureExtent.Part, text: "TWY B PARTLY CLSD" },
+      ],
+    },
+    {
+      ...reportOf(WeatherSource.AtisGuru, WeatherInformationType.Atis, "EPWA ATIS F. TWY D PARTLY CLSD."),
+      publishedAt: hoursAgo(5),
+      closures: [{ ...closed, name: "D", extent: ClosureExtent.Part, text: "TWY D PARTLY CLSD" }],
+    },
+  ];
+}
+
+export const warsawNotams: Notam[] = [
+  {
+    notamId: "A5501/26",
+    dateCreated: hoursAgo(30),
+    dateEffective: hoursAgo(24),
+    dateExpire: hoursAgo(-72),
+    dateModified: hoursAgo(30),
+    dateImported: hoursAgo(1),
+    html: "",
+    text: "TWY A1 CLSD DUE TO WIP.",
+    raw: "A5501/26 NOTAMN\nE) TWY A1 CLSD DUE TO WIP.",
+    nrc: "EPWW",
+    qcode: "QMXLC",
+    qcodeCategory: "Movement and landing area",
+    qcodeSubject: "Taxiway(s)",
+    qcodeStatus: "Closed",
+    source: NotamSource.Faa,
+  },
+];
+
+export function warsawClosures(): AirportClosures {
+  return {
+    at: hoursAgo(0),
+    checkedAt: hoursAgo(0.1),
+    closures: [
+      {
+        facility: ClosureFacility.Taxiway,
+        name: "A1",
+        extent: ClosureExtent.Whole,
+        from: null,
+        to: null,
+        isLimited: false,
+        maxWingspan: null,
+        notamId: "A5501/26",
+        text: "TWY A1 CLSD DUE TO WIP.",
+        isClosed: true,
+        validFrom: hoursAgo(24),
+        validTo: hoursAgo(-72),
+        isEndEstimated: false,
+        schedule: null,
+      },
+    ],
+    unreadNotamIds: [],
+  };
+}
+
 function placeOf({
   aerodromeType: _type,
   annualPassengers: _passengers,
@@ -118,18 +231,23 @@ function placeOf({
 
 function answerFor(path: string): object | null {
   if (path === "marker") return airports;
-  const [id, part] = path.split("/");
+  const [id, part] = path.split("?")[0].split("/");
   const airport = airports.find((candidate) => candidate.id === id);
   if (!airport) return null;
   if (part === undefined) return placeOf(airport);
   if (part === "ground-map") return airport === madeira ? NO_GROUND_DETAIL : warsawGround;
+  if (part === "weather") return airport === warsaw ? warsawWeather() : [];
+  if (part === "notam") return airport === warsaw ? warsawNotams : [];
+  if (part === "closure") return { ...warsawClosures(), closures: airport === warsaw ? warsawClosures().closures : [] };
   if (part === "runway") return EMPTY_RECORDS.runways;
   if (part === "terminal") return EMPTY_RECORDS.terminals;
   if (part === "parking-position") return EMPTY_RECORDS.parkingPositions;
   return EMPTY_RECORDS.gates;
 }
 
-/** Answers the API from the airports above. An address listed as failing answers 500 once, a held one waits for release. */
+const SIGNED_IN_ONLY = ["weather", "notam", "closure", "refresh"];
+
+/** Answers the API from the airports above, the weather, NOTAMs and closures only to a token. An address listed as failing answers 500 once, a held one waits for release. */
 export function serveAirports(failingOnce: string[] = [], held: HeldAnswer | null = null): () => void {
   const original = window.fetch;
   const failing = new Set(failingOnce);
@@ -138,8 +256,12 @@ export function serveAirports(failingOnce: string[] = [], held: HeldAnswer | nul
     const url = input instanceof Request ? input.url : String(input);
     const path = url.split("/api/v1/airport/")[1];
     if (path === undefined) return original(input, init);
-    const part = path.split("/").at(-1) ?? path;
+    const part = path.split("?")[0].split("/").at(-1) ?? path;
     if (failing.delete(part)) return new Response(null, { status: 500 });
+    if (SIGNED_IN_ONLY.includes(part) && !new Headers(init?.headers).has("Authorization")) {
+      return new Response(null, { status: 401 });
+    }
+    if (part === "refresh") return new Response(null, { status: 204 });
     if (part === held?.part) await held.released;
     const answer = answerFor(path);
     return answer === null ? new Response(null, { status: 404 }) : Response.json(answer);

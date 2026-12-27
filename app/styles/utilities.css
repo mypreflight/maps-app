@@ -78,65 +78,25 @@
   top: 0;
   transform: translate(-50%, -50%);
 }
-.rw-casing {
-  stroke: #1c1f22;
-  stroke-width: 3;
-  stroke-opacity: 0.55;
-  stroke-linejoin: round;
-}
-.dark .rw-casing {
-  stroke: #0b0d0f;
-  stroke-opacity: 0.8;
-}
-.rw-surface {
-  fill: #33373b;
-  fill-opacity: 1;
-}
-.dark .rw-surface {
-  fill: #4b5057;
-}
 .rw-surface--in-use,
-.map-runway-length--in-use {
-  --runway-tint: color-mix(in srgb, #33373b 66%, #4caf68);
-}
 .rw-surface--confirmed,
+.map-runway-length--in-use,
 .map-runway-length--confirmed {
-  --runway-tint: color-mix(in srgb, #33373b 52%, #4caf68);
+  --runway-tint: color-mix(in srgb, #33373b, #37f632 25%);
 }
 .rw-surface--flight,
 .map-runway-length--flight {
   --runway-tint: color-mix(in srgb, #33373b 50%, #ef8f3c);
 }
 .dark .rw-surface--in-use,
-.dark .map-runway-length--in-use {
-  --runway-tint: color-mix(in srgb, #4b5057 66%, #4caf68);
-}
 .dark .rw-surface--confirmed,
+.dark .map-runway-length--in-use,
 .dark .map-runway-length--confirmed {
-  --runway-tint: color-mix(in srgb, #4b5057 52%, #4caf68);
+  --runway-tint: color-mix(in srgb, #4b5057, #37f632 25%);
 }
 .dark .rw-surface--flight,
 .dark .map-runway-length--flight {
   --runway-tint: color-mix(in srgb, #4b5057 50%, #ef8f3c);
-}
-.rw-surface.rw-surface--in-use,
-.rw-surface.rw-surface--confirmed,
-.rw-surface.rw-surface--flight {
-  fill: var(--runway-tint);
-}
-.rw-marking {
-  fill: #f8fafc;
-  fill-opacity: 0.95;
-}
-.rw-chevron {
-  fill: #facc15;
-  fill-opacity: 0.95;
-}
-.rw-centerline {
-  stroke: #f8fafc;
-  stroke-width: 1.25;
-  stroke-opacity: 0.85;
-  stroke-linecap: butt;
 }
 .leaflet-popup.map-stand-popup {
   margin-bottom: 14px;
@@ -186,19 +146,11 @@
   stroke-linejoin: round;
 }
 .rw-status--in-use {
-  stroke: #4caf68;
+  stroke: #37f632;
   stroke-opacity: 1;
-}
-.rw-surface.rw-surface--closed {
-  fill: #e5484d;
-  fill-opacity: 0.92;
 }
 .rw-status--flight {
   stroke: #ef8f3c;
-}
-.rw-status--closed {
-  stroke: #ff2b3a;
-  stroke-opacity: 1;
 }
 .map-runway-end {
   --runway-end-fill: #8b1d1d;
@@ -222,8 +174,7 @@
     0 1px 3px 0 rgb(15 23 42 / 0.3);
 }
 .map-runway-end__designator,
-.map-runway-end__course,
-.map-runway-end__status {
+.map-runway-end__course {
   position: relative;
   padding: 0 2px;
   border-radius: 3px;
@@ -240,12 +191,6 @@
   line-height: 11px;
   font-weight: 700;
 }
-.map-runway-end__status {
-  font-size: 8px;
-  line-height: 9px;
-  font-weight: 800;
-  letter-spacing: 0.06em;
-}
 .map-runway-end--idle,
 .map-runway-end--closed {
   color: #fff;
@@ -255,7 +200,7 @@
   color: #fff;
 }
 .map-runway-end--in-use {
-  --runway-end-fill: #3a9a58;
+  --runway-end-fill: #119c1f;
   color: #fff;
 }
 .map-runway-end--picked {
@@ -283,7 +228,10 @@
   background: #4b5057;
 }
 .map-runway-length.map-runway-length--closed {
-  background: #e5484d;
+  background: var(--color-ground-closed);
+}
+.dark .map-runway-length.map-runway-length--closed {
+  background: var(--color-ground-closed-dark);
 }
 .map-runway-length.map-runway-length--in-use,
 .map-runway-length.map-runway-length--confirmed,
@@ -304,8 +252,52 @@
     0 0 2px #111827,
     0 0 2px #111827;
 }
-.map-runway-length--beside.map-runway-length--closed {
-  color: #b91c1c;
+.map-runway-length.map-runway-length--beside.map-runway-length--closed {
+  background: transparent;
+  color: color-mix(in srgb, var(--color-ground-closed) 78%, #000);
+}
+.dark .map-runway-length.map-runway-length--beside.map-runway-length--closed {
+  color: color-mix(in srgb, var(--color-ground-closed-dark) 60%, #fff);
+}
+.rw-casing {
+  stroke: #1c1f22;
+  stroke-width: 3;
+  stroke-opacity: 0.55;
+  stroke-linejoin: round;
+}
+.dark .rw-casing {
+  stroke: #0b0d0f;
+  stroke-opacity: 0.8;
+}
+.rw-surface {
+  fill: #33373b;
+  fill-opacity: 1;
+}
+.dark .rw-surface {
+  fill: #4b5057;
+}
+.rw-surface.rw-surface--in-use,
+.rw-surface.rw-surface--confirmed,
+.rw-surface.rw-surface--flight {
+  fill: var(--runway-tint);
+}
+.rw-marking {
+  fill: #f8fafc;
+  fill-opacity: 0.95;
+}
+.rw-chevron {
+  fill: #facc15;
+  fill-opacity: 0.95;
+}
+.rw-centerline {
+  stroke: #f8fafc;
+  stroke-width: 1.25;
+  stroke-opacity: 0.85;
+  stroke-linecap: butt;
+}
+.rw-surface.rw-surface--closed {
+  fill: #e5484d;
+  fill-opacity: 0.92;
 }
 .leaflet-airport-runways-pane > svg,
 .leaflet-airport-runway-status-pane > svg {

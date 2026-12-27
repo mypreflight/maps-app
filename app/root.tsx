@@ -1,6 +1,7 @@
 import { Button, ThemeModeScript, ThemeProvider } from "flowbite-react";
 import type { ReactNode } from "react";
 import { isRouteErrorResponse, Link, Links, Meta, Outlet, Scripts } from "react-router";
+import { AuthProvider } from "~/app-state/useAuth";
 import { HOME_SCREEN_NAME, SITE_DESCRIPTION, SITE_TITLE } from "~/consts";
 import { LaunchScreen } from "~/routes/common/LaunchScreen";
 import { MessagePage } from "~/routes/common/MessagePage";
@@ -100,7 +101,13 @@ export default function App() {
           <UpdatePrompt />
         </>
       )}
-      <Outlet />
+      {isEmbed ? (
+        <Outlet />
+      ) : (
+        <AuthProvider>
+          <Outlet />
+        </AuthProvider>
+      )}
     </ThemeProvider>
   );
 }

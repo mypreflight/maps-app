@@ -2,7 +2,9 @@ import { TextInput } from "flowbite-react";
 import type { FormEvent, RefObject } from "react";
 import { LuSearch, LuX } from "react-icons/lu";
 import { twMerge } from "tailwind-merge";
+import { useAuth } from "~/app-state/useAuth";
 import pin from "~/assets/pin.svg";
+import { AccountMenu } from "~/features/airport/components/Map/AccountMenu";
 import { SignInButton } from "~/features/airport/components/Map/SignInButton";
 import { IconSwap } from "~/shared/ui/Display/IconSwap";
 
@@ -26,6 +28,9 @@ const BAR =
 const FIELD =
   "[&_input]:h-13 [&_input]:rounded-[1.625rem] [&_input]:border-gray-200 [&_input]:bg-white [&_input]:ps-13 [&_input]:pe-12 [&_input]:text-[1.0625rem] [&_input]:focus:border-gray-200 [&_input]:focus:ring-0 md:[&_input]:text-base md:[&_input]:focus:border-gray-400 [&_input]:dark:border-gray-700 [&_input]:dark:bg-gray-900 [&_input]:dark:focus:border-gray-700 md:[&_input]:dark:focus:border-gray-500";
 const FIELD_AT_REST = "[&_input]:cursor-pointer [&_input]:placeholder-transparent";
+/** On a phone the account stands at its end, after the button that clears it. */
+const FIELD_WITH_ACCOUNT = "max-md:[&_input]:pe-13";
+const TYPED_FIELD_WITH_ACCOUNT = "max-md:[&_input]:pe-23";
 const FIELD_OVER_RESULTS =
   "md:[&_input]:rounded-b-none md:[&_input]:border-b-transparent md:[&_input]:focus:border-gray-200 md:[&_input]:focus:border-b-transparent md:[&_input]:dark:border-b-transparent md:[&_input]:dark:focus:border-gray-700 md:[&_input]:dark:focus:border-b-transparent";
 
@@ -40,6 +45,8 @@ export function PanelHeader({
   hasResults,
   status,
 }: Props) {
+  const { user, signOut } = useAuth();
+
   const cancel = () => {
     onQueryChange("");
     onSearchOpenChange(false);
@@ -64,7 +71,12 @@ export function PanelHeader({
             id="airport-search"
             type="text"
             enterKeyHint="search"
-            className={twMerge(FIELD, !isSearchOpen && query === "" && FIELD_AT_REST, hasResults && FIELD_OVER_RESULTS)}
+            className={twMerge(
+              FIELD,
+              user !== null && (query === "" ? FIELD_WITH_ACCOUNT : TYPED_FIELD_WITH_ACCOUNT),
+              !isSearchOpen && query === "" && FIELD_AT_REST,
+              hasResults && FIELD_OVER_RESULTS,
+            )}
             value={query}
             autoComplete="off"
             autoCorrect="off"
@@ -89,10 +101,13 @@ export function PanelHeader({
           {!isSearchOpen && query === "" && (
             <span
               aria-hidden
-              className="pointer-events-none absolute inset-y-0 right-4 left-13 flex items-center justify-between gap-2 text-[1.0625rem] text-gray-600 md:text-base dark:text-gray-400"
+              className={twMerge(
+                "pointer-events-none absolute inset-y-0 right-4 left-13 flex items-center justify-between gap-2 text-[1.0625rem] text-gray-600 md:text-base dark:text-gray-400",
+                user !== null && "max-md:right-13",
+              )}
             >
               <span className="truncate">Search MyPreflight Maps</span>
-              <LuSearch className="size-5.5 shrink-0" />
+              <LuSearch className={twMerge("size-5.5 shrink-0", user !== null && "max-md:hidden")} />
             </span>
           )}
           {query !== "" && (
@@ -100,12 +115,20 @@ export function PanelHeader({
               type="button"
               aria-label="Clear search"
               onClick={onClear}
-              className="absolute inset-y-0 right-1 my-auto flex size-11 items-center justify-center rounded-full focus-visible:outline-2 focus-visible:outline-indigo-500"
+              className={twMerge(
+                "absolute inset-y-0 right-1 my-auto flex size-11 items-center justify-center rounded-full focus-visible:outline-2 focus-visible:outline-indigo-500",
+                user !== null && "max-md:right-12",
+              )}
             >
               <span className="flex size-5 items-center justify-center rounded-full bg-gray-500 text-white dark:bg-gray-400 dark:text-gray-900">
                 <LuX aria-hidden className="size-3 stroke-3" />
               </span>
             </button>
+          )}
+          {user !== null && (
+            <div className="absolute top-1 right-1 md:hidden">
+              <AccountMenu name={user.name} email={user.email} onSignOut={signOut} isInSearch />
+            </div>
           )}
         </form>
         <button
@@ -119,8 +142,10 @@ export function PanelHeader({
           Cancel
         </button>
       </search>
-      {isSearchOpen && query.trim() === "" && (
-        <SignInButton className="pointer-events-auto mt-2 w-fit animate-in fade-in slide-in-from-top-2 motion-reduce:animate-none md:hidden" />
+      {user === null && isSearchOpen && query.trim() === "" && (
+        <div className="pointer-events-auto mt-2 w-fit animate-in fade-in slide-in-from-top-2 motion-reduce:animate-none md:hidden">
+          <SignInButton />
+        </div>
       )}
       <p role="status" className="sr-only">
         {status}

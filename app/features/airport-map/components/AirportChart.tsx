@@ -1,4 +1,5 @@
 import type L from "leaflet";
+import type { LatLngTuple } from "leaflet";
 import { useMemo, useState } from "react";
 import type { Airport } from "~/features/airport/model/airport.model";
 import { AirportBuildings } from "~/features/airport-map/components/AirportBuildings";
@@ -13,7 +14,7 @@ import { DeicingPads } from "~/features/airport-map/components/DeicingPads";
 import { DisusedTaxiways } from "~/features/airport-map/components/DisusedTaxiways";
 import { GateNames } from "~/features/airport-map/components/GateNames";
 import { HoldingPointLines } from "~/features/airport-map/components/HoldingPointLines";
-import { IlsApproach } from "~/features/airport-map/components/IlsApproach";
+import { IlsApproach, type IlsStatus } from "~/features/airport-map/components/IlsApproach";
 import { JetBridges } from "~/features/airport-map/components/JetBridges";
 import { NavaidMarkers } from "~/features/airport-map/components/NavaidMarkers";
 import { OnewayArrows } from "~/features/airport-map/components/OnewayArrows";
@@ -28,6 +29,8 @@ import type { AirportMap } from "~/features/airport-map/model/airportMap.model";
 import { arrivalIls, pointsSouth } from "~/features/airport-map/model/calculation/arrivalIls.calculation";
 import type { StandName } from "~/features/airport-map/model/calculation/standNames.calculation";
 import type { TerminalName } from "~/features/airport-map/model/calculation/terminalNames.calculation";
+import type { ClosedGround } from "~/features/airport-map/model/closedGround.model";
+import type { Taxiway } from "~/features/airport-map/model/taxiway.model";
 import { AirportPaneLayer } from "~/features/flight/components/Map/Element/AirportPaneLayer";
 import type { Runway } from "~/features/runway";
 
@@ -37,6 +40,7 @@ type Props = {
   runways: Runway[];
   bounds: L.LatLngBounds;
   arrivalRunwayId: string | null;
+  arrivalsInUse?: string[];
   ownStandId: string | null;
   showsRunways: boolean;
   showsTerminals: boolean;
@@ -44,11 +48,28 @@ type Props = {
   showsGates: boolean;
   onSelectStand: (standId: string) => void;
   namesFromZoom?: number;
+  closed?: ClosedGround;
+  /** Goes with onSelectTaxiway; without it the chart keeps the picked taxiway itself. */
+  selectedTaxiway?: string | null;
+  onSelectTaxiway?: (ref: string, position: LatLngTuple) => void;
 };
 
+const NONE_CLOSED: Taxiway[] = [];
+const NO_RUNWAYS: string[] = [];
 const NO_STANDS: StandName[] = [];
 const NO_TERMINALS: TerminalName[] = [];
 const APRON_NAMES_FROM_ZOOM = 16;
+
+function ilsStatus(runwayId: string | null, closed: string[], arrivalsInUse: string[]): IlsStatus {
+  if (runwayId === null) {
+    return "unknown";
+  }
+  if (closed.includes(runwayId)) {
+    return "closed";
+  }
+
+  return arrivalsInUse.includes(runwayId) ? "in-use" : "unknown";
+}
 
 export function AirportChart({
   airport,
@@ -56,6 +77,7 @@ export function AirportChart({
   runways,
   bounds,
   arrivalRunwayId,
+  arrivalsInUse = NO_RUNWAYS,
   ownStandId,
   showsRunways,
   showsTerminals,
@@ -63,8 +85,11 @@ export function AirportChart({
   showsGates,
   onSelectStand,
   namesFromZoom,
+  closed,
+  selectedTaxiway = null,
+  onSelectTaxiway,
 }: Props) {
-  const [selectedTaxiway, setSelectedTaxiway] = useState<string | null>(null);
+  const [ownTaxiway, setOwnTaxiway] = useState<string | null>(null);
   const outline = useMemo(
     () => (airport.shape ?? []).map(({ latitude, longitude }): [number, number] => [latitude, longitude]),
     [airport.shape],
@@ -108,8 +133,11 @@ export function AirportChart({
           holdingPoints={map.holdingPoints}
           runways={map.runwayStrips}
           reserved={reserved}
-          selectedRef={selectedTaxiway}
-          onSelect={(ref) => setSelectedTaxiway((current) => (current === ref ? null : ref))}
+          selectedRef={onSelectTaxiway === undefined ? ownTaxiway : selectedTaxiway}
+          closedTaxiways={closed?.closedTaxiways ?? NONE_CLOSED}
+          openTaxiways={closed?.openTaxiways ?? map.taxiways}
+          opensClosed={onSelectTaxiway !== undefined}
+          onSelect={onSelectTaxiway ?? ((ref) => setOwnTaxiway((current) => (current === ref ? null : ref)))}
         />
       )}
       <DeicingPads pads={map.deicingPads} />
@@ -132,7 +160,12 @@ export function AirportChart({
       </AirportPaneLayer>
       <TerminalNames names={terminals} gates={gates} stands={stands} />
       {showsRunways && ils !== null && (
-        <IlsApproach threshold={ils.threshold} course={ils.course} localizer={ils.localizer} />
+        <IlsApproach
+          threshold={ils.threshold}
+          course={ils.course}
+          localizer={ils.localizer}
+          status={ilsStatus(arrivalRunwayId, closed?.runwayIds ?? NO_RUNWAYS, arrivalsInUse)}
+        />
       )}
       <OnewayArrows taxiways={oneWay} holdingPoints={map.holdingPoints} runways={map.runwayStrips} />
       <NavaidMarkers navaids={map.navaids} />

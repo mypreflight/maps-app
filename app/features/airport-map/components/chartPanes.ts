@@ -7,6 +7,7 @@ export const CONSTRUCTION_PANE: AirportPane = { name: "chart-construction", zInd
 export const DISUSED_PANE: AirportPane = { name: "chart-disused", zIndex: 388 };
 export const STOPWAYS_PANE: AirportPane = { name: "chart-stopways", zIndex: 389 };
 export const TAXIWAYS_PANE: AirportPane = { name: "chart-taxiways", zIndex: 390 };
+export const CLOSED_TAXIWAYS_PANE: AirportPane = { name: "chart-closed-taxiways", zIndex: 391 };
 export const DEICING_PANE: AirportPane = { name: "chart-deicing", zIndex: 395 };
 export const BUILDINGS_PANE: AirportPane = { name: "chart-buildings", zIndex: 398 };
 export const OUTLINE_EDGE_PANE: AirportPane = { name: "chart-outline-edge", zIndex: 399 };

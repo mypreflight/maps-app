@@ -19,7 +19,7 @@ export default defineConfig({
         globPatterns: ["**/*.css", "sw-recovery.js", "map-styles/*.json"],
         additionalManifestEntries: [{ url: "__spa-fallback.html", revision: packageJson.version }],
         navigateFallback: "__spa-fallback.html",
-        navigateFallbackDenylist: [/\.\w+$/, /^\/embed(?:[/?]|$)/],
+        navigateFallbackDenylist: [/\.\w+$/, /^\/(?:embed|auth\/callback)(?:[/?]|$)/],
         maximumFileSizeToCacheInBytes: 4 * 1024 * 1024,
         runtimeCaching: [
           {

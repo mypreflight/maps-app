@@ -28,6 +28,7 @@ export type HoldingPoint = {
 };
 
 export type RunwayStrip = {
+  designators: string[];
   from: LatLngTuple;
   to: LatLngTuple;
   width: number;

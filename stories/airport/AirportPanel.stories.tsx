@@ -31,7 +31,7 @@ const meta = {
       />
     ),
     isSearchOpen: false,
-    children: <AirportDetails airport={warsaw} />,
+    children: <AirportDetails airport={warsaw} tab="info" onTabChange={fn()} />,
   },
   parameters: { layout: "fullscreen" },
   decorators: [
@@ -101,5 +101,21 @@ export const PhoneFilters: Story = {
     await waitFor(() => expect(canvas.getByRole("button", { name: "Hide the filters" })).toBeVisible());
     await expect(canvas.getAllByRole("checkbox")).toHaveLength(4);
     await expect(canvas.queryByRole("heading", { name: "Warsaw Chopin" })).toBeNull();
+  },
+};
+
+/** Opened over a long tab that is scrolled down, the filters are still in view, their tiles no taller than usual. */
+export const PhoneFiltersOverALongTab: Story = {
+  globals: PHONE,
+  args: { children: <div style={{ height: 2000 }}>A long tab</div>, view: "filters" },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const [first] = await canvas.findAllByRole("checkbox");
+    const sheet = canvasElement.querySelector(".overflow-y-auto");
+    if (sheet === null) throw new Error("The sheet does not scroll");
+    sheet.scrollTop = 900;
+    await waitFor(() => expect(sheet.scrollTop).toBe(900));
+    await expect(first.getBoundingClientRect().top).toBeGreaterThan(sheet.getBoundingClientRect().top);
+    await expect(first.closest("label")?.getBoundingClientRect().height).toBeLessThan(150);
   },
 };

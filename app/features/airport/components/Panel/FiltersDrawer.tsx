@@ -19,7 +19,7 @@ export function FiltersDrawer({ onDone, ...switches }: Props) {
           Done
         </button>
       </div>
-      <LayerSwitches {...switches} className="mt-1 flex-1" />
+      <LayerSwitches {...switches} className="mt-1 max-h-68 flex-1" />
     </section>
   );
 }

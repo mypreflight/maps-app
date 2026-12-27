@@ -34,7 +34,7 @@ async function canonicalOf(page) {
   return address;
 }
 
-await Promise.all(["embed", ...codes].map(flatten));
+await Promise.all(["embed", "auth/callback", ...codes].map(flatten));
 await Promise.all(entries.filter(({ name }) => name.endsWith(".data")).map(({ name }) => rm(join(directory, name))));
 
 const addresses = new Set(await Promise.all(["index.html", ...codes.map((code) => `${code}.html`)].map(canonicalOf)));

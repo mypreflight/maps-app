@@ -31,6 +31,7 @@ export type TaxiwayLabel = {
   key: string;
   ref: string;
   length: number;
+  isOnClosed?: boolean;
   position: LatLngTuple;
 };
 
@@ -146,6 +147,15 @@ function pointsAlong(points: Point[], step: number): Point[] {
   });
 }
 
+function piecesByRef(taxiways: Taxiway[], toPixel: (position: LatLngTuple) => Point): Map<string, Point[][]> {
+  const pieces = new Map<string, Point[][]>();
+  for (const { ref, path } of taxiways) {
+    if (ref !== null) pieces.set(ref, [...(pieces.get(ref) ?? []), path.map(toPixel)]);
+  }
+  return pieces;
+}
+
+/** The first letter of a taxiway closed in part goes on the closed part, so the red says which taxiway it is. */
 export function placeTaxiwayLabels(
   taxiways: Taxiway[],
   holdingPoints: HoldingPoint[],
@@ -154,6 +164,7 @@ export function placeTaxiwayLabels(
   scale: number,
   hasStopNames: boolean,
   reserved: ReservedName[],
+  closed: Taxiway[],
 ): TaxiwayLabel[] {
   const longitudeScale = METERS_PER_DEGREE * Math.cos((taxiways[0].path[0][0] * Math.PI) / 180);
   const toPixel = ([latitude, longitude]: LatLngTuple): Point => [
@@ -213,20 +224,23 @@ export function placeTaxiwayLabels(
     half: width / 2 / scale + (width / scale < RUNWAY_LENGTH_FITS_PX ? RUNWAY_LENGTH_BESIDE_PX : 0),
   }));
 
-  const paths = new Map<string, Point[][]>();
-  for (const { ref, path } of taxiways) {
-    if (ref !== null) paths.set(ref, [...(paths.get(ref) ?? []), path.map(toPixel)]);
-  }
+  const paths = piecesByRef(taxiways, toPixel);
+  const closedPaths = piecesByRef(closed, toPixel);
+  const candidateStep = Math.max(MIN_CANDIDATE_STEP_PX, CANDIDATE_STEP_M / scale);
   const shortestFirst = [...paths]
     .map(([ref, pieces]) => {
       const measured = pieces.map((piece) => ({ piece, length: pathLength(piece) }));
-      const longest = measured.reduce((best, other) => (other.length > best.length ? other : best));
+      const closedPieces = closedPaths.get(ref) ?? [];
+      const longest = (closedPieces.length > 0 ? closedPieces : pieces).reduce((best, other) =>
+        pathLength(other) > pathLength(best) ? other : best,
+      );
       return {
         ref,
-        middle: middleOf(longest.piece),
+        middle: middleOf(longest),
+        closedCenters: closedPieces.flatMap((piece) => pointsAlong(piece, candidateStep)),
         length: measured.reduce((sum, { length }) => sum + length, 0),
         candidates: measured.flatMap(({ piece, length }) =>
-          pointsAlong(piece, Math.max(MIN_CANDIDATE_STEP_PX, CANDIDATE_STEP_M / scale)).map((center) => ({
+          pointsAlong(piece, candidateStep).map((center) => ({
             center,
             canRepeat: length >= MIN_REPEAT_PIECE_PX,
           })),
@@ -248,20 +262,21 @@ export function placeTaxiwayLabels(
   };
 
   const first = shortestFirst.map((taxiway) => {
-    const { ref, middle, length, candidates } = taxiway;
-    let [center, lowest] = [candidates[0].center, Number.POSITIVE_INFINITY];
-    for (const candidate of candidates) {
-      const remoteness = distance(candidate.center, middle) / (length || 1);
+    const { ref, middle, length, candidates, closedCenters } = taxiway;
+    const possible = closedCenters.length > 0 ? closedCenters : candidates.map((candidate) => candidate.center);
+    let [center, lowest] = [possible[0], Number.POSITIVE_INFINITY];
+    for (const candidate of possible) {
+      const remoteness = distance(candidate, middle) / (length || 1);
       if (remoteness >= lowest) continue;
-      const runwayCost = isOnRunway(ref, candidate.center) ? RUNWAY_COST : 0;
+      const runwayCost = isOnRunway(ref, candidate) ? RUNWAY_COST : 0;
       if (runwayCost + remoteness >= lowest) continue;
-      const cost = costAt(grid, boxOf(ref, candidate.center)) + runwayCost + remoteness;
-      if (cost < lowest) [center, lowest] = [candidate.center, cost];
+      const cost = costAt(grid, boxOf(ref, candidate)) + runwayCost + remoteness;
+      if (cost < lowest) [center, lowest] = [candidate, cost];
     }
     place(ref, center);
     return { ...taxiway, centers: [center] };
   });
-  return first.reverse().flatMap(({ ref, length, candidates, centers }) => {
+  return first.reverse().flatMap(({ ref, length, candidates, closedCenters, centers }) => {
     for (const { center, canRepeat } of candidates) {
       if (!canRepeat || centers.some((other) => distance(center, other) < REPEAT_PX)) continue;
       if (isOnRunway(ref, center) || !isFree(grid, boxOf(ref, center))) continue;
@@ -272,14 +287,18 @@ export function placeTaxiwayLabels(
       key: `${ref}-${index}`,
       ref,
       length: length * scale,
+      isOnClosed: index === 0 && closedCenters.length > 0,
       position: toLatLng(center),
     }));
   });
 }
 
+/** The letters of closed taxiways take their room first, then the longest taxiways. */
 export function labelsWithRoom(labels: TaxiwayLabel[], scale: number): TaxiwayLabel[] {
   const placed: TaxiwayLabel[] = [];
-  for (const label of [...labels].sort((a, b) => b.length - a.length)) {
+  for (const label of [...labels].sort(
+    (a, b) => Number(b.isOnClosed ?? false) - Number(a.isOnClosed ?? false) || b.length - a.length,
+  )) {
     const shrink = Math.cos((label.position[0] * Math.PI) / 180);
     const hasRoom = placed.every(({ ref, position }) => {
       const across = (Math.abs(label.position[1] - position[1]) * shrink * METERS_PER_DEGREE) / scale;
