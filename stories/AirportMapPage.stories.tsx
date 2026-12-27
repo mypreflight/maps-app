@@ -533,6 +533,42 @@ export const SignedInWithoutRealAtis: Story = {
   },
 };
 
+/** With the NOTAMs' closures off, what the ATIS closes stays red. Every airport opens with them on, the same one again too. */
+export const NotamClosuresOff: Story = {
+  globals: LAPTOP,
+  decorators: [withAuth(rick)],
+  beforeEach: holdSession,
+  render: () => <LinkedPage />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const subpaths = (path: Element) => path.getAttribute("d")?.match(/M/g)?.length ?? 0;
+    const closed = () =>
+      [...canvasElement.querySelectorAll(".chart-pavement--closed")].reduce((sum, path) => sum + subpaths(path), 0);
+    const closures = () => canvas.getByRole("checkbox", { name: /NOTAM closures/ });
+    await waitUntilLanded(canvasElement);
+    await waitFor(() => expect(closed()).toBeGreaterThan(0));
+    const both = closed();
+    await openFilters(canvas);
+    await expect(closures()).toBeChecked();
+    await userEvent.click(closures());
+    await expect(closures()).not.toBeChecked();
+    await waitFor(() => expect(closed()).toBeLessThan(both));
+    await expect(closed()).toBeGreaterThan(0);
+    await userEvent.click(closures());
+    await waitFor(() => expect(closed()).toBe(both));
+    await userEvent.click(closures());
+    await userEvent.type(canvas.getByLabelText("Search airports"), "EDDL{Enter}");
+    await expect(await canvas.findByRole("heading", { name: "Düsseldorf" })).toBeInTheDocument();
+    await waitUntilLanded(canvasElement);
+    await waitFor(() => expect(closures()).toBeChecked());
+    await userEvent.type(canvas.getByLabelText("Search airports"), "EPWA{Enter}");
+    await expect(await canvas.findByRole("heading", { name: "Warsaw Chopin" })).toBeInTheDocument();
+    await waitFor(() => expect(closures()).toBeChecked());
+    await waitUntilLanded(canvasElement);
+    await waitFor(() => expect(closed()).toBeGreaterThan(0));
+  },
+};
+
 /** Another airport starts without the closures of the last one, even where both have a taxiway A1. */
 export const SignedInAnotherAirport: Story = {
   globals: LAPTOP,

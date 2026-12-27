@@ -52,6 +52,11 @@ import { SHELL_BARS_QUERY, useMediaQuery } from "~/shared/hooks/useMediaQuery";
 import { usePageTitle } from "~/shared/hooks/usePageTitle";
 import { prefersReducedMotion } from "~/shared/lib/reducedMotion";
 
+type ShownNotamClosures = {
+  airportId: string | null;
+  isShown: boolean;
+};
+
 /** The tab someone opened, and the ATIS or NOTAM they asked for there. It lasts while its airport is open. */
 type OpenedTab = {
   code: string | null;
@@ -108,7 +113,12 @@ export function AirportMapPage({ code, builtAirport = null }: Props) {
   const drawn = isNear || isDrawnFromFarOut ? drawing : null;
   const bounds = useMemo(() => (place ? airportBounds(place.airport, place.records) : null), [place]);
 
-  const signedIn = useGroundReport(open?.id ?? null, drawing);
+  /** Closed ground must not stay hidden unnoticed, so every airport opens with it shown. */
+  const [notamClosuresFor, setNotamClosuresFor] = useState<ShownNotamClosures>({ airportId: null, isShown: true });
+  const openId = open?.id ?? null;
+  if (notamClosuresFor.airportId !== openId) setNotamClosuresFor({ airportId: openId, isShown: true });
+  const showsNotamClosures = notamClosuresFor.airportId !== openId || notamClosuresFor.isShown;
+  const signedIn = useGroundReport(openId, drawing, showsNotamClosures);
   /** Signing in comes back to the tab it began on. */
   const [opened, setOpened] = useState<OpenedTab>(() => ({
     code,
@@ -284,6 +294,14 @@ export function AirportMapPage({ code, builtAirport = null }: Props) {
     />
   );
   const hasFilters = open !== null && counts !== null && !mustShowList;
+  const notamClosures =
+    open === null || signedIn === null
+      ? undefined
+      : {
+          count: signedIn.notamClosureCount,
+          isShown: showsNotamClosures,
+          onChange: (isShown: boolean) => setNotamClosuresFor({ airportId: open.id, isShown }),
+        };
 
   return (
     <main ref={setFrame} className="airport-chart relative h-app w-full overflow-hidden bg-gray-100 dark:bg-gray-950">
@@ -337,7 +355,9 @@ export function AirportMapPage({ code, builtAirport = null }: Props) {
       )}
       <ZoomControl map={map} globe={globe}>
         {isWide && filtersButton}
-        {isWide && hasFilters && isFiltering && <FiltersMenu counts={counts} layers={layers} onChange={setLayers} />}
+        {isWide && hasFilters && isFiltering && (
+          <FiltersMenu counts={counts} layers={layers} onChange={setLayers} notamClosures={notamClosures} />
+        )}
       </ZoomControl>
       <MapActions projection={switchable} onProjectionChange={changeProjection} />
       <MapCredits />
@@ -356,7 +376,13 @@ export function AirportMapPage({ code, builtAirport = null }: Props) {
         }
         filters={
           !isWide && hasFilters ? (
-            <FiltersDrawer counts={counts} layers={layers} onChange={setLayers} onDone={closeFilters} />
+            <FiltersDrawer
+              counts={counts}
+              layers={layers}
+              onChange={setLayers}
+              notamClosures={notamClosures}
+              onDone={closeFilters}
+            />
           ) : null
         }
         hasSheet={open !== null || haveAirportsFailed || isAwaitingAirport}

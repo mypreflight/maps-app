@@ -1,13 +1,23 @@
 import { Checkbox } from "flowbite-react";
-import { useId } from "react";
+import { type ReactNode, useId } from "react";
+import { LuConstruction } from "react-icons/lu";
 import { twMerge } from "tailwind-merge";
 import type { LayerCounts } from "~/features/airport/model/calculation/layerCounts.calculation";
 import { LAYER_NAMES, MAP_LAYERS, type MapLayer } from "~/features/airport/model/mapLayer.model";
+
+export type NotamClosuresSwitch = {
+  /** Null while the NOTAMs could not be read. */
+  count: number | null;
+  isShown: boolean;
+  onChange: (isShown: boolean) => void;
+};
 
 type Props = {
   counts: LayerCounts;
   layers: MapLayer[];
   onChange: (layers: MapLayer[]) => void;
+  /** Left out for a visitor, who sees no closures. */
+  notamClosures?: NotamClosuresSwitch;
   className?: string;
 };
 
@@ -17,8 +27,26 @@ const TILE =
 const CHECK =
   "order-2 size-4.5 cursor-pointer rounded-full border-gray-400 not-checked:bg-transparent dark:text-indigo-500 dark:not-checked:bg-transparent";
 
-export function LayerSwitches({ counts, layers, onChange, className }: Props) {
+type TileProps = {
+  name: string;
+  count: ReactNode;
+  isShown: boolean;
+  onToggle: () => void;
+};
+
+function Tile({ name, count, isShown, onToggle }: TileProps) {
   const id = useId();
+
+  return (
+    <label htmlFor={id} className={TILE}>
+      <Checkbox id={id} color="indigo" checked={isShown} onChange={onToggle} className={CHECK} />
+      <span className="order-3 col-span-2 self-end text-[0.8125rem]/4.5 font-semibold">{name}</span>
+      <span className="order-1 font-mono text-[1.0625rem]/5 font-medium">{count}</span>
+    </label>
+  );
+}
+
+export function LayerSwitches({ counts, layers, onChange, notamClosures, className }: Props) {
   const toggle = (layer: MapLayer) =>
     onChange(layers.includes(layer) ? layers.filter((shown) => shown !== layer) : [...layers, layer]);
 
@@ -26,18 +54,22 @@ export function LayerSwitches({ counts, layers, onChange, className }: Props) {
     <fieldset className={twMerge("grid auto-rows-fr grid-cols-2 gap-2", className)}>
       <legend className="sr-only">On the map</legend>
       {MAP_LAYERS.map((layer) => (
-        <label key={layer} htmlFor={`${id}-${layer}`} className={TILE}>
-          <Checkbox
-            id={`${id}-${layer}`}
-            color="indigo"
-            checked={layers.includes(layer)}
-            onChange={() => toggle(layer)}
-            className={CHECK}
-          />
-          <span className="order-3 col-span-2 self-end text-[0.8125rem]/4.5 font-semibold">{LAYER_NAMES[layer]}</span>
-          <span className="order-1 font-mono text-[1.0625rem]/5 font-medium">{counts[layer]}</span>
-        </label>
+        <Tile
+          key={layer}
+          name={LAYER_NAMES[layer]}
+          count={counts[layer]}
+          isShown={layers.includes(layer)}
+          onToggle={() => toggle(layer)}
+        />
       ))}
+      {notamClosures !== undefined && (
+        <Tile
+          name="NOTAM closures"
+          count={notamClosures.count ?? <LuConstruction aria-hidden className="size-4.5" />}
+          isShown={notamClosures.isShown}
+          onToggle={() => notamClosures.onChange(!notamClosures.isShown)}
+        />
+      )}
     </fieldset>
   );
 }
