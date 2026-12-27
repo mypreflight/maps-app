@@ -237,7 +237,9 @@ function answerFor(path: string): object | null {
   return EMPTY_RECORDS.gates;
 }
 
-/** Answers the API from the airports above. An address listed as failing answers 500 once, a held one waits for release. */
+const SIGNED_IN_ONLY = ["weather", "notam", "closure"];
+
+/** Answers the API from the airports above, the weather, NOTAMs and closures only to a token. An address listed as failing answers 500 once, a held one waits for release. */
 export function serveAirports(failingOnce: string[] = [], held: HeldAnswer | null = null): () => void {
   const original = window.fetch;
   const failing = new Set(failingOnce);
@@ -248,6 +250,9 @@ export function serveAirports(failingOnce: string[] = [], held: HeldAnswer | nul
     if (path === undefined) return original(input, init);
     const part = path.split("?")[0].split("/").at(-1) ?? path;
     if (failing.delete(part)) return new Response(null, { status: 500 });
+    if (SIGNED_IN_ONLY.includes(part) && !new Headers(init?.headers).has("Authorization")) {
+      return new Response(null, { status: 401 });
+    }
     if (part === held?.part) await held.released;
     const answer = answerFor(path);
     return answer === null ? new Response(null, { status: 404 }) : Response.json(answer);

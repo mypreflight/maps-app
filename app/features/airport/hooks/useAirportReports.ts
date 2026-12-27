@@ -1,7 +1,9 @@
 import { useCallback } from "react";
+import { useAuth } from "~/app-state/useAuth";
 import type { AirportWeatherReport } from "~/features/airport/model/airport.model";
 import type { AirportClosures } from "~/features/airport/model/closure.model";
 import { AirportService } from "~/features/airport/service";
+import { SessionEndedError } from "~/features/auth/model/auth.model";
 import type { Notam } from "~/features/notam/model/notam.model";
 import { useRefreshed } from "~/shared/hooks/useRefreshed";
 import { MINUTE_MS } from "~/shared/lib/time";
@@ -22,16 +24,25 @@ const NOTAMS_EVERY_MS = 10 * MINUTE_MS;
 
 const service = new AirportService();
 
-/** Reads for one airport, or for none: then nothing is asked and it stays loading. */
+/**
+ * Reads for one airport, or for none: then nothing is asked and it stays loading. A session that ended meanwhile signs
+ * the page out, so the map never keeps what was closed when it did.
+ */
 function useReport<T>(
   airportId: string | null,
   fetchReport: (airportId: string) => Promise<T>,
   everyMs: number,
 ): Refreshed<T> {
-  const read = useCallback(
-    () => (airportId === null ? new Promise<T>(() => undefined) : fetchReport(airportId)),
-    [airportId, fetchReport],
-  );
+  const { endSession } = useAuth();
+  const read = useCallback(async () => {
+    if (airportId === null) return new Promise<T>(() => undefined);
+    try {
+      return await fetchReport(airportId);
+    } catch (error) {
+      if (error instanceof SessionEndedError) endSession();
+      throw error;
+    }
+  }, [airportId, fetchReport, endSession]);
 
   return useRefreshed(read, everyMs);
 }

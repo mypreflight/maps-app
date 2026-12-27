@@ -4,7 +4,7 @@ import { useLocation, useNavigate } from "react-router";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 import { AirportMapPage } from "~/features/airport/components/AirportMapPage.client";
 import { type HeldAnswer, serveAirports, warsaw } from "./support/airports";
-import { rick, withAuth } from "./support/auth";
+import { holdSession, rick, withAuth } from "./support/auth";
 
 function RoutedPage() {
   const code = useLocation().pathname.slice(1);
@@ -489,6 +489,7 @@ export const TurnedWithTwoFingers: Story = {
 export const SignedInWithClosures: Story = {
   globals: LAPTOP,
   decorators: [withAuth(rick)],
+  beforeEach: holdSession,
   render: () => <LinkedPage />,
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
@@ -513,6 +514,7 @@ export const SignedInWithClosures: Story = {
 export const SignedInAnotherAirport: Story = {
   globals: LAPTOP,
   decorators: [withAuth(rick)],
+  beforeEach: holdSession,
   render: () => <LinkedPage />,
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
@@ -531,6 +533,21 @@ export const SignedInAnotherAirport: Story = {
     await userEvent.click(canvas.getByRole("tab", { name: "NOTAMs" }));
     await expect(canvas.queryByRole("article")).toBeNull();
     await waitUntilLanded(canvasElement);
+  },
+};
+
+/** A session ended on another device: the page becomes a visitor's instead of keeping what was closed. */
+export const SessionOver: Story = {
+  globals: LAPTOP,
+  decorators: [withAuth(rick)],
+  render: () => <LinkedPage />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await waitUntilLanded(canvasElement);
+    await userEvent.click(canvas.getByRole("tab", { name: "NOTAMs" }));
+    await expect(canvas.getByRole("tabpanel")).toHaveTextContent("NOTAMs are for signed-in users");
+    await expect(canvasElement.querySelector(".chart-pavement--closed")).toBeNull();
+    await expect(canvas.queryByRole("button", { name: /^Account: / })).toBeNull();
   },
 };
 

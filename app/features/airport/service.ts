@@ -7,6 +7,7 @@ import type { ParkingPosition } from "~/features/parking-position";
 import type { Runway } from "~/features/runway";
 import type { Terminal } from "~/features/terminal";
 import { fetchPublic } from "~/shared/api/fetchPublic";
+import { fetchSignedIn } from "~/shared/api/fetchSignedIn";
 
 export class AirportService {
   async fetchMarkers(): Promise<AirportMarker[]> {
@@ -29,14 +30,17 @@ export class AirportService {
 
   /** The reports of every source. Which one shows first is the user's own choice, made in the app. */
   async fetchWeather(airportId: string): Promise<AirportWeatherReport[]> {
-    return fetchPublic<AirportWeatherReport[]>(`/airport/${airportId}/weather?source=all`);
+    const response = await fetchSignedIn(`/airport/${airportId}/weather?source=all`);
+    return (await response.json()) as AirportWeatherReport[];
   }
 
   async fetchNotams(airportId: string): Promise<Notam[]> {
-    return fetchPublic<Notam[]>(`/airport/${airportId}/notam`);
+    const response = await fetchSignedIn(`/airport/${airportId}/notam`);
+    return (await response.json()) as Notam[];
   }
 
   async fetchClosures(airportId: string): Promise<AirportClosures> {
-    return fetchPublic<AirportClosures>(`/airport/${airportId}/closure`);
+    const response = await fetchSignedIn(`/airport/${airportId}/closure`);
+    return (await response.json()) as AirportClosures;
   }
 }

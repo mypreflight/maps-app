@@ -20,6 +20,8 @@ export type Auth = {
   /** Ends the sign-in the browser came back with, and answers where it began. Rejects when it isn't one of ours. */
   completeSignIn: (search: URLSearchParams) => Promise<SignInOrigin>;
   signOut: () => Promise<void>;
+  /** Makes a visitor of someone whose session the API says is over. */
+  endSession: () => void;
 };
 
 const nothing = () => Promise.resolve();
@@ -30,6 +32,7 @@ export const UseAuth = createContext<Auth>({
   signIn: nothing,
   completeSignIn: () => Promise.reject(new Error("Nobody can sign in here")),
   signOut: nothing,
+  endSession: () => undefined,
 });
 
 const service = new AuthService();
@@ -45,6 +48,11 @@ type Props = {
 
 export function AuthProvider({ children }: Props) {
   const [user, setUser] = useState<Account | null>(null);
+
+  const endSession = useCallback(() => {
+    forget();
+    setUser(null);
+  }, []);
 
   /** The stored account shows at once. The API then says whether its session is still good, and what has changed. */
   useEffect(() => {
@@ -64,8 +72,7 @@ export function AuthProvider({ children }: Props) {
         },
         (error: unknown) => {
           if (!isCurrent || !(error instanceof SessionEndedError)) return;
-          forget();
-          setUser(null);
+          endSession();
         },
       );
     }
@@ -74,7 +81,7 @@ export function AuthProvider({ children }: Props) {
       isCurrent = false;
       window.removeEventListener("storage", follow);
     };
-  }, []);
+  }, [endSession]);
 
   const signIn = useCallback(async (from: SignInOrigin) => {
     const [state, codeVerifier] = [createStateValue(), createCodeVerifier()];
@@ -112,7 +119,10 @@ export function AuthProvider({ children }: Props) {
     clearTokens();
   }, []);
 
-  const auth = useMemo(() => ({ user, signIn, completeSignIn, signOut }), [user, signIn, completeSignIn, signOut]);
+  const auth = useMemo(
+    () => ({ user, signIn, completeSignIn, signOut, endSession }),
+    [user, signIn, completeSignIn, signOut, endSession],
+  );
 
   return <UseAuth.Provider value={auth}>{children}</UseAuth.Provider>;
 }
