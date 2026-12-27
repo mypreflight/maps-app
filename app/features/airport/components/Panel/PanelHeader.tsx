@@ -3,7 +3,7 @@ import type { FormEvent, RefObject } from "react";
 import { LuSearch, LuX } from "react-icons/lu";
 import { twMerge } from "tailwind-merge";
 import pin from "~/assets/pin.svg";
-import { OpenMyPreflight } from "~/features/airport/components/Map/OpenMyPreflight";
+import { SignInButton } from "~/features/airport/components/Map/SignInButton";
 import { IconSwap } from "~/shared/ui/Display/IconSwap";
 
 type Props = {
@@ -120,7 +120,7 @@ export function PanelHeader({
         </button>
       </search>
       {isSearchOpen && query.trim() === "" && (
-        <OpenMyPreflight className="pointer-events-auto mt-2 w-fit animate-in fade-in slide-in-from-top-2 motion-reduce:animate-none md:hidden" />
+        <SignInButton className="pointer-events-auto mt-2 w-fit animate-in fade-in slide-in-from-top-2 motion-reduce:animate-none md:hidden" />
       )}
       <p role="status" className="sr-only">
         {status}

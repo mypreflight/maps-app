@@ -5,7 +5,7 @@ import { SheetControls } from "~/features/airport/components/Map/SheetControls";
 const meta = {
   title: "Map/Sheet controls",
   component: SheetControls,
-  args: { map: null, projection: "globe", onProjectionChange: fn() },
+  args: { map: null, projection: "globe", onProjectionChange: fn(), hasHandle: false, filters: null },
   globals: { viewport: { value: "iphone14" } },
   decorators: [
     (Story) => (

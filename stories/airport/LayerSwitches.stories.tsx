@@ -11,6 +11,13 @@ const meta = {
     layers: DEFAULT_LAYERS,
     onChange: fn(),
   },
+  decorators: [
+    (Story) => (
+      <div className="w-53">
+        <Story />
+      </div>
+    ),
+  ],
 } satisfies Meta<typeof LayerSwitches>;
 
 export default meta;

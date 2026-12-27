@@ -1,10 +1,15 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, fn, userEvent, within } from "storybook/test";
-import { AirportDetailsBody } from "~/features/airport/components/Panel/AirportDetailsBody";
+import { useState } from "react";
+import { expect, fireEvent, fn, userEvent, waitFor, within } from "storybook/test";
+import { AirportDetails } from "~/features/airport/components/Panel/AirportDetails";
 import { AirportPanel } from "~/features/airport/components/Panel/AirportPanel";
 import { AirportSummary } from "~/features/airport/components/Panel/AirportSummary";
+import { FiltersDrawer } from "~/features/airport/components/Panel/FiltersDrawer";
 import { DEFAULT_LAYERS } from "~/features/airport/model/mapLayer.model";
+import type { PanelView } from "~/features/airport/model/panelView.model";
 import { warsaw } from "../support/airports";
+
+const PHONE = { viewport: { value: "iphone14" } };
 
 const meta = {
   title: "Panel/Panel",
@@ -15,20 +20,18 @@ const meta = {
     controls: null,
     hasSheet: true,
     hasResults: false,
-    isExpanded: true,
-    onExpandedChange: fn(),
-    isSearchOpen: false,
-    children: (
-      <div className="px-4 pb-4">
-        <AirportDetailsBody
-          counts={{ runways: 2, terminals: 6, stands: 132, gates: 45 }}
-          hasFailed={false}
-          layers={DEFAULT_LAYERS}
-          onLayersChange={fn()}
-          onRetry={fn()}
-        />
-      </div>
+    view: "airport",
+    onViewChange: fn(),
+    filters: (
+      <FiltersDrawer
+        counts={{ runways: 2, terminals: 6, stands: 132, gates: 45 }}
+        layers={DEFAULT_LAYERS}
+        onChange={fn()}
+        onDone={fn()}
+      />
     ),
+    isSearchOpen: false,
+    children: <AirportDetails airport={warsaw} />,
   },
   parameters: { layout: "fullscreen" },
   decorators: [
@@ -38,19 +41,65 @@ const meta = {
       </div>
     ),
   ],
+  render: function WithView(args) {
+    const [view, setView] = useState<PanelView>(args.view);
+    const change = (next: PanelView) => {
+      args.onViewChange(next);
+      setView(next);
+    };
+    return <AirportPanel {...args} view={view} onViewChange={change} />;
+  },
 } satisfies Meta<typeof AirportPanel>;
 
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** A card under the search. */
-export const Wide: Story = { globals: { viewport: { value: "laptop" } } };
+/** A card under the search, which has no half circle. */
+export const Wide: Story = {
+  globals: { viewport: { value: "laptop" } },
+  args: { filters: null },
+  play: async ({ canvasElement }) => {
+    await expect(within(canvasElement).queryByRole("button", { name: "Hide the airport" })).toBeNull();
+  },
+};
 
-/** A sheet at the bottom, which folds to the airport's name. */
+/** The half circle hides the whole sheet and brings it back. */
 export const Phone: Story = {
-  globals: { viewport: { value: "iphone14" } },
+  globals: PHONE,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(canvas.getByRole("button", { name: "Hide the airport" }));
+    await waitFor(() => expect(canvas.queryByRole("heading", { name: "Warsaw Chopin" })).toBeNull());
+    await userEvent.click(canvas.getByRole("button", { name: "Show the airport" }));
+    await expect(await canvas.findByRole("heading", { name: "Warsaw Chopin" })).toBeVisible();
+  },
+};
+
+/** A finger pulls the sheet down by its half circle too, and the click that ends the pull doesn't bring it back. */
+export const PulledDown: Story = {
+  globals: PHONE,
   play: async ({ canvasElement, args }) => {
-    await userEvent.click(within(canvasElement).getByRole("button", { name: "Fold the sheet" }));
-    await expect(args.onExpandedChange).toHaveBeenCalledWith(false);
+    const canvas = within(canvasElement);
+    const handle = canvas.getByRole("button", { name: "Hide the airport" });
+    handle.setPointerCapture = () => undefined;
+    const at = (clientY: number) => ({ pointerId: 1, isPrimary: true, clientY });
+    fireEvent.pointerDown(handle, at(560));
+    for (const y of [600, 660, 740]) fireEvent.pointerMove(handle, at(y));
+    fireEvent.pointerUp(handle, at(740));
+    fireEvent.click(handle);
+    await expect(args.onViewChange).toHaveBeenCalledOnce();
+    await expect(args.onViewChange).toHaveBeenCalledWith("hidden");
+  },
+};
+
+/** The filters take the airport's place, in a sheet as tall as the airport left it. */
+export const PhoneFilters: Story = {
+  globals: PHONE,
+  args: { view: "filters" },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await waitFor(() => expect(canvas.getByRole("button", { name: "Hide the filters" })).toBeVisible());
+    await expect(canvas.getAllByRole("checkbox")).toHaveLength(4);
+    await expect(canvas.queryByRole("heading", { name: "Warsaw Chopin" })).toBeNull();
   },
 };

@@ -7,6 +7,8 @@ import { SITE_HEADING, SITE_HEADLINE } from "~/consts";
 import { AirportGlobe } from "~/features/airport/components/Map/AirportGlobe";
 import { AirportLayer } from "~/features/airport/components/Map/AirportLayer";
 import { AirportMarkers } from "~/features/airport/components/Map/AirportMarkers";
+import { FiltersButton } from "~/features/airport/components/Map/FiltersButton";
+import { FiltersMenu } from "~/features/airport/components/Map/FiltersMenu";
 import { MapActions } from "~/features/airport/components/Map/MapActions";
 import { MapCamera } from "~/features/airport/components/Map/MapCamera";
 import { MapCredits } from "~/features/airport/components/Map/MapCredits";
@@ -14,10 +16,10 @@ import { SheetControls } from "~/features/airport/components/Map/SheetControls";
 import { StatusBarShade } from "~/features/airport/components/Map/StatusBarShade";
 import { ZoomControl } from "~/features/airport/components/Map/ZoomControl";
 import { AirportDetails } from "~/features/airport/components/Panel/AirportDetails";
-import { AirportDetailsBody } from "~/features/airport/components/Panel/AirportDetailsBody";
 import { AirportListBody } from "~/features/airport/components/Panel/AirportListBody";
 import { AirportPanel } from "~/features/airport/components/Panel/AirportPanel";
 import { AirportSummary } from "~/features/airport/components/Panel/AirportSummary";
+import { FiltersDrawer } from "~/features/airport/components/Panel/FiltersDrawer";
 import { PanelHeader } from "~/features/airport/components/Panel/PanelHeader";
 import { useAirportDrawing } from "~/features/airport/hooks/useAirportDrawing";
 import { useAirportMarkers } from "~/features/airport/hooks/useAirportMarkers";
@@ -33,6 +35,7 @@ import { MapProjection } from "~/features/airport/model/mapProjection.model";
 import { airportTitle } from "~/features/airport/model/mapper/airportHead.mapper";
 import { countAirports } from "~/features/airport/model/mapper/airportText.mapper";
 import { DRAWN_FROM_ZOOM } from "~/features/airport/model/mapView.model";
+import type { PanelView } from "~/features/airport/model/panelView.model";
 import { AirportZoomStages } from "~/features/airport-map/components/AirportZoomStages";
 import { ChartMovement } from "~/features/airport-map/components/ChartMovement";
 import { MapTileLayer } from "~/features/flight/components/Map/Element/MapTileLayer";
@@ -62,7 +65,8 @@ export function AirportMapPage({ code, builtAirport = null }: Props) {
   const [query, setQuery] = useState("");
   const [isEnterWaiting, setIsEnterWaiting] = useState(false);
   const [isSearchOpen, setIsSearchOpen] = useState(false);
-  const [isExpanded, setIsExpanded] = useState(false);
+  /** The built page already shows its airport, so the sheet starts where that left it. */
+  const [view, setView] = useState<PanelView>(builtAirport === null ? "hidden" : "airport");
   const isOpenedByMap = useRef(false);
   const searchInput = useRef<HTMLInputElement>(null);
   const [map, setMap] = useState<L.Map | null>(null);
@@ -117,12 +121,27 @@ export function AirportMapPage({ code, builtAirport = null }: Props) {
     searchInput.current?.blur();
   }, [open?.id, visit]);
 
-  /** The sheet unfolds for an airport someone picked. One the map came upon leaves the map its room. */
-  // biome-ignore lint/correctness/useExhaustiveDependencies: a sheet folded by hand stays folded until the airport changes
+  /** A phone's sheet comes up for an airport someone picked. One the map came upon leaves the map its room. */
+  // biome-ignore lint/correctness/useExhaustiveDependencies: a sheet hidden by hand stays hidden until someone goes to an airport, even the open one
   useEffect(() => {
-    setIsExpanded(open !== null && !isOpenedByMap.current);
+    const next = open !== null && !isOpenedByMap.current ? "airport" : "hidden";
     isOpenedByMap.current = false;
-  }, [open?.id]);
+    setView((current) => (isWide && current === "filters" ? current : next));
+  }, [open?.id, visit]);
+
+  /** An airport that didn't load can be tried again from the sheet, whatever it showed. */
+  useEffect(() => {
+    if (hasFailed) setView("airport");
+  }, [hasFailed]);
+
+  useEffect(() => {
+    if (view !== "filters") return;
+    const close = ({ key }: KeyboardEvent) => {
+      if (key === "Escape") setView("airport");
+    };
+    document.addEventListener("keydown", close);
+    return () => document.removeEventListener("keydown", close);
+  }, [view]);
 
   const followMap = useCallback(
     (airport: AirportMarker | null) => {
@@ -202,7 +221,20 @@ export function AirportMapPage({ code, builtAirport = null }: Props) {
   const isAwaitingAirport = code !== null && open === null && airports === null;
   const hasList = isSearching || haveAirportsFailed || isAwaitingAirport;
   const inSummary = isWide && hasList ? null : lastOpen;
-  const mustShowBody = haveAirportsFailed || isAwaitingAirport || (open !== null && hasFailed);
+  const mustShowList = haveAirportsFailed || isAwaitingAirport;
+  const shownView = mustShowList ? "airport" : view;
+
+  const counts = useMemo(() => (drawing === null ? null : countLayers(drawing.records)), [drawing]);
+  const isFiltering = shownView === "filters";
+  const closeFilters = () => setView("airport");
+  const filtersButton = open !== null && !hasFailed && !mustShowList && (
+    <FiltersButton
+      isLoading={counts === null}
+      isOpen={isFiltering}
+      onClick={() => setView(isFiltering ? "airport" : "filters")}
+    />
+  );
+  const hasFilters = open !== null && counts !== null && !mustShowList;
 
   return (
     <main ref={setFrame} className="airport-chart relative h-app w-full overflow-hidden bg-gray-100 dark:bg-gray-950">
@@ -247,17 +279,33 @@ export function AirportMapPage({ code, builtAirport = null }: Props) {
           onFail={giveUpGlobe}
         />
       )}
-      <ZoomControl map={map} globe={globe} />
+      <ZoomControl map={map} globe={globe}>
+        {isWide && filtersButton}
+        {isWide && hasFilters && isFiltering && <FiltersMenu counts={counts} layers={layers} onChange={setLayers} />}
+      </ZoomControl>
       <MapActions projection={switchable} onProjectionChange={changeProjection} />
       <MapCredits />
       {open === null && <h1 className="sr-only">{SITE_HEADING}</h1>}
       <AirportPanel
         header={header}
         summary={inSummary === null ? null : <AirportSummary airport={inSummary} />}
-        controls={<SheetControls map={map} projection={switchable} onProjectionChange={changeProjection} />}
+        controls={
+          <SheetControls
+            map={map}
+            projection={switchable}
+            onProjectionChange={changeProjection}
+            hasHandle={open !== null}
+            filters={!isWide && filtersButton}
+          />
+        }
+        filters={
+          !isWide && hasFilters ? (
+            <FiltersDrawer counts={counts} layers={layers} onChange={setLayers} onDone={closeFilters} />
+          ) : null
+        }
         hasSheet={open !== null || haveAirportsFailed || isAwaitingAirport}
-        isExpanded={isExpanded || mustShowBody}
-        onExpandedChange={setIsExpanded}
+        view={shownView}
+        onViewChange={setView}
         hasResults={isWide && isSearching}
         isSearchOpen={!isWide && isSearching}
       >
@@ -273,18 +321,15 @@ export function AirportMapPage({ code, builtAirport = null }: Props) {
             />
           </div>
         ) : (
-          <AirportDetails
-            airport={inSummary}
-            notice={inSheet !== null && inSheet.chart.taxiways.length === 0 ? WITHOUT_TAXIWAYS : null}
-          >
-            <AirportDetailsBody
-              counts={inSheet === null ? null : countLayers(inSheet.records)}
+          inSummary !== null && (
+            <AirportDetails
+              key={inSummary.id}
+              airport={inSummary}
+              notice={inSheet !== null && inSheet.chart.taxiways.length === 0 ? WITHOUT_TAXIWAYS : null}
               hasFailed={hasFailed}
-              layers={layers}
-              onLayersChange={setLayers}
               onRetry={retry}
             />
-          </AirportDetails>
+          )
         )}
       </AirportPanel>
       <StatusBarShade />

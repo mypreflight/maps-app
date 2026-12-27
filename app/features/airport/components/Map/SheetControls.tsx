@@ -1,4 +1,5 @@
 import type L from "leaflet";
+import type { ReactNode } from "react";
 import { twMerge } from "tailwind-merge";
 import { CompassButton } from "~/features/airport/components/Map/CompassButton";
 import { PhoneMapCredits } from "~/features/airport/components/Map/MapCredits";
@@ -12,14 +13,17 @@ type Props = {
   /** Null while there is nothing to switch. */
   projection: MapProjection | null;
   onProjectionChange: (projection: MapProjection) => void;
+  /** Whether the sheet's half circle stands under the buttons, in line with them. */
+  hasHandle: boolean;
+  filters: ReactNode;
 };
 
 /** What a phone keeps at the bottom of the map: above the sheet, moving with it, or at the bottom of the screen. */
-export function SheetControls({ map, projection, onProjectionChange }: Props) {
+export function SheetControls({ map, projection, onProjectionChange, hasHandle, filters }: Props) {
   return (
     <div className="flex items-end justify-between gap-2 px-3 pb-2.5">
       <PhoneMapCredits />
-      <div className="flex flex-col gap-2">
+      <div className={twMerge("flex flex-col gap-2", hasHandle && "pb-8.5")}>
         <CompassButton
           map={map}
           className={twMerge(ROUND_BUTTON, "pointer-events-auto animate-in fade-in zoom-in-75")}
@@ -31,6 +35,7 @@ export function SheetControls({ map, projection, onProjectionChange }: Props) {
             className={twMerge(ROUND_BUTTON, "pointer-events-auto")}
           />
         )}
+        {filters}
         <ThemeButton className={twMerge(ROUND_BUTTON, "pointer-events-auto")} />
       </div>
     </div>

@@ -1,4 +1,6 @@
+import { LuUsers } from "react-icons/lu";
 import { AirportTypeIcon } from "~/features/airport/components/Panel/AirportTypeIcon";
+import { Fact } from "~/features/airport/components/Panel/Fact";
 import type { AirportMarker } from "~/features/airport/model/airport.model";
 import { airportTypeName, passengersInYear } from "~/features/airport/model/mapper/airportText.mapper";
 
@@ -11,23 +13,16 @@ export function AirportSignificance({ airport: { aerodromeType, annualPassengers
   if (!aerodromeType && !annualPassengers) return null;
 
   return (
-    <div className="flex gap-2.5 pb-2 text-[0.9375rem]/5">
-      {aerodromeType && (
-        <span className="flex h-5 w-4.5 shrink-0 items-center justify-center">
-          <AirportTypeIcon type={aerodromeType} />
-        </span>
+    <Fact
+      icon={aerodromeType ? <AirportTypeIcon type={aerodromeType} /> : <LuUsers aria-hidden className="size-4.5" />}
+      title={aerodromeType ? airportTypeName(aerodromeType) : "Passengers"}
+    >
+      {annualPassengers && (
+        <>
+          <p>{passengersInYear(annualPassengers)}</p>
+          <p className="text-[0.8125rem]/4.5 text-gray-500 dark:text-gray-400">Source: {annualPassengers.source}</p>
+        </>
       )}
-      <div className="min-w-0">
-        {aerodromeType && (
-          <p className="font-semibold text-gray-900 dark:text-white">{airportTypeName(aerodromeType)}</p>
-        )}
-        {annualPassengers && (
-          <>
-            <p className="text-gray-700 dark:text-gray-200">{passengersInYear(annualPassengers)}</p>
-            <p className="text-[0.8125rem]/4.5 text-gray-500 dark:text-gray-400">Source: {annualPassengers.source}</p>
-          </>
-        )}
-      </div>
-    </div>
+    </Fact>
   );
 }

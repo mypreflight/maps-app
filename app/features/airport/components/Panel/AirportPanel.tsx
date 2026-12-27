@@ -1,11 +1,13 @@
 import { type ReactNode, useEffect, useRef } from "react";
 import { twMerge } from "tailwind-merge";
+import { SheetHandle } from "~/features/airport/components/Map/SheetHandle";
+import type { PanelView } from "~/features/airport/model/panelView.model";
 import { useSheetDrag } from "~/shared/ui/Sheet/useSheetDrag";
 
 type Props = {
   /** The search, at the top of the panel, or of the screen on a phone. */
   header: ReactNode;
-  /** What the sheet shows on a phone even when it is folded, or null for a sheet that doesn't fold. */
+  /** The airport's name, or null for a sheet about something else, which can't be hidden. */
   summary: ReactNode;
   /** What floats over the map on a phone, above the sheet when there is one. */
   controls: ReactNode;
@@ -13,15 +15,19 @@ type Props = {
   hasSheet: boolean;
   /** On a wide screen the search hangs its results from the capsule, in place of the airport. */
   hasResults: boolean;
-  isExpanded: boolean;
-  onExpandedChange: (isExpanded: boolean) => void;
+  view: PanelView;
+  onViewChange: (view: PanelView) => void;
+  /** What a phone's sheet shows in place of the airport while the view is `filters`. */
+  filters?: ReactNode;
   /** On a phone the search takes the whole screen, with the panel's contents as its results. */
   isSearchOpen: boolean;
   children: ReactNode;
 };
 
 const RESULTS =
-  "max-md:fixed max-md:inset-x-0 max-md:top-[calc(var(--safe-top)+4rem)] max-md:bottom-0 max-md:z-10 max-md:visible! max-md:h-auto! max-md:max-h-none max-md:pb-(--safe-bottom) max-md:animate-in max-md:fade-in max-md:fill-mode-backwards max-md:delay-75 max-md:duration-200 motion-reduce:animate-none";
+  "fixed inset-x-0 top-[calc(var(--safe-top)+4rem)] bottom-0 z-10 overflow-y-auto overscroll-contain pb-(--safe-bottom) animate-in fade-in fill-mode-backwards delay-75 duration-200 motion-reduce:animate-none md:hidden";
+const PAGE = "[grid-area:1/1] min-w-0 transition-[opacity,visibility] duration-[180ms] motion-reduce:transition-none";
+const PAGE_AWAY = "max-md:invisible max-md:opacity-0";
 const SETTLE = "duration-[360ms] ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none";
 
 /** Gives the strip under the clock the colour of the open search: base.css paints it, and some phones read theme-color. */
@@ -47,13 +53,18 @@ export function AirportPanel({
   controls,
   hasSheet,
   hasResults,
-  isExpanded,
-  onExpandedChange,
+  view,
+  onViewChange,
+  filters = null,
   isSearchOpen,
   children,
 }: Props) {
   const body = useRef<HTMLDivElement>(null);
-  const drag = useSheetDrag(body, isExpanded, onExpandedChange);
+  const isUp = hasSheet && view !== "hidden";
+  const { onClick: toggle, ...pull } = useSheetDrag(body, isUp, (isShown) =>
+    onViewChange(isShown ? "airport" : "hidden"),
+  );
+  const isFiltering = view === "filters" && filters !== null;
   useSearchColour(isSearchOpen);
 
   return (
@@ -83,40 +94,28 @@ export function AirportPanel({
         >
           {controls}
         </div>
+        {hasSheet && summary !== null && !isSearchOpen && <SheetHandle view={view} onClick={toggle} {...pull} />}
         <div aria-hidden className={twMerge("search-ground md:hidden", isSearchOpen && "search-ground-open")} />
         <div
-          inert={!hasSheet || isSearchOpen}
-          className={twMerge(
-            "grid shrink-0 grid-rows-[1fr] transition-[grid-template-rows,visibility] md:block",
-            SETTLE,
-            (!hasSheet || summary === null) && "max-md:invisible max-md:grid-rows-[0fr]",
-          )}
-        >
-          <div className="relative min-h-0 max-md:overflow-hidden">
-            <button
-              type="button"
-              aria-expanded={isExpanded}
-              aria-label={isExpanded ? "Fold the sheet" : "Unfold the sheet"}
-              className="absolute inset-0 touch-none rounded-t-[1.625rem] focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-indigo-500 md:hidden"
-              {...drag}
-            >
-              <span className="absolute top-2 left-1/2 h-[5px] w-9 -translate-x-1/2 rounded-full bg-gray-300 dark:bg-gray-600" />
-            </button>
-            <div className="pointer-events-none relative max-md:pt-5 md:pointer-events-auto [&_:is(a,button)]:pointer-events-auto">
-              {summary}
-            </div>
-          </div>
-        </div>
-        <div
           ref={body}
+          inert={isSearchOpen}
           className={twMerge(
-            "max-h-[62dvh] min-h-0 overflow-y-auto overscroll-contain md:visible! md:h-auto! md:max-h-none",
-            !isExpanded && "max-md:h-0",
-            isSearchOpen && RESULTS,
+            "grid max-h-[62dvh] min-h-0 overflow-y-auto overscroll-contain rounded-t-[1.625rem] md:visible! md:block md:h-auto! md:max-h-none md:rounded-none",
+            !isUp && "max-md:h-0",
           )}
         >
-          {children}
+          <div className={twMerge(PAGE, isFiltering && PAGE_AWAY)}>
+            {summary !== null && (
+              <div className="relative">
+                {summary}
+                <div aria-hidden className="absolute inset-0 touch-none md:hidden" {...pull} />
+              </div>
+            )}
+            {!isSearchOpen && children}
+          </div>
+          {filters !== null && <div className={twMerge(PAGE, "md:hidden", !isFiltering && PAGE_AWAY)}>{filters}</div>}
         </div>
+        {isSearchOpen && <div className={RESULTS}>{children}</div>}
       </div>
     </aside>
   );

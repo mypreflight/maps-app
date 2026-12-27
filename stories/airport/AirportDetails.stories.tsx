@@ -1,23 +1,15 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { fn } from "storybook/test";
+import { expect, fn, userEvent, within } from "storybook/test";
 import { AirportDetails } from "~/features/airport/components/Panel/AirportDetails";
-import { AirportDetailsBody } from "~/features/airport/components/Panel/AirportDetailsBody";
-import { DEFAULT_LAYERS } from "~/features/airport/model/mapLayer.model";
 import { warsaw } from "../support/airports";
-
-const body = { counts: null, hasFailed: false, layers: DEFAULT_LAYERS, onLayersChange: fn(), onRetry: fn() };
 
 const meta = {
   title: "Panel/Airport",
   component: AirportDetails,
-  args: {
-    airport: warsaw,
-    notice: null,
-    children: <AirportDetailsBody {...body} counts={{ runways: 2, terminals: 7, stands: 132, gates: 45 }} />,
-  },
+  args: { airport: warsaw, onRetry: fn() },
   decorators: [
     (Story) => (
-      <div className="w-[344px] bg-white dark:bg-gray-900">
+      <div className="w-[358px] bg-white dark:bg-gray-900">
         <Story />
       </div>
     ),
@@ -27,18 +19,53 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-export const Default: Story = {};
-
-export const Loading: Story = { args: { children: <AirportDetailsBody {...body} /> } };
-
-export const Failed: Story = { args: { children: <AirportDetailsBody {...body} hasFailed /> } };
-
-export const WithoutTaxiways: Story = {
-  args: {
-    notice: "Taxiways aren’t in yet. The map shows runways, terminals and stands.",
-    children: <AirportDetailsBody {...body} counts={{ runways: 1, terminals: 2, stands: 28, gates: 19 }} />,
+/** Weather and NOTAMs say who they are for, and lead to the same airport in the app. */
+export const Tabs: Story = {
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.getByRole("tabpanel", { name: "Info" })).toHaveTextContent("International hub");
+    for (const [name, title, tab] of [
+      ["Weather", "Weather is for signed-in users", "weather"],
+      ["NOTAMs", "NOTAMs are for signed-in users", "notams"],
+    ]) {
+      await userEvent.click(canvas.getByRole("tab", { name }));
+      await expect(canvas.getByRole("tabpanel", { name })).toHaveTextContent(title);
+      await expect(canvas.getByRole("tabpanel", { name })).toHaveTextContent("January 2027");
+      await expect(canvas.getByRole("link", { name: "Sign in" })).toHaveAttribute(
+        "href",
+        `https://app.mypreflight.io/sign-in?returnTo=%2Fairports-library%2F${warsaw.id}%2F${tab}`,
+      );
+    }
   },
 };
 
-/** An address without its airport yet has nothing to say about it. */
-export const LookedUp: Story = { args: { airport: null, children: <AirportDetailsBody {...body} /> } };
+/** The arrow keys go from tab to tab and round again. Only the open one is in the tab order. */
+export const WithTheKeyboard: Story = {
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.tab();
+    await expect(canvas.getByRole("tab", { name: "Info" })).toHaveFocus();
+    await userEvent.keyboard("{ArrowLeft}");
+    await expect(canvas.getByRole("tab", { name: "NOTAMs" })).toHaveFocus();
+    await expect(canvas.getByRole("tab", { selected: true })).toHaveTextContent("NOTAMs");
+    await userEvent.keyboard("{ArrowRight}");
+    await expect(canvas.getByRole("tabpanel", { name: "Info" })).toBeVisible();
+    await userEvent.tab();
+    await expect(canvas.getByRole("tab", { name: "Weather" })).not.toHaveFocus();
+  },
+};
+
+/** A map that didn't load can be tried again from every tab. */
+export const Failed: Story = {
+  args: { hasFailed: true },
+  play: async ({ canvasElement, args }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(canvas.getByRole("tab", { name: "Weather" }));
+    await userEvent.click(canvas.getByRole("button", { name: "Try again" }));
+    await expect(args.onRetry).toHaveBeenCalledOnce();
+  },
+};
+
+export const WithoutTaxiways: Story = {
+  args: { notice: "Taxiways aren’t in yet. The map shows runways, terminals and stands." },
+};

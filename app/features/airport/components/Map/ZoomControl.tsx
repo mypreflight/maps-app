@@ -35,10 +35,12 @@ type Props = {
   globe?: GlMap | null;
   panelWidth?: number;
   className?: string;
+  /** What stands over the zoom buttons. */
+  children?: ReactNode;
 };
 
 /** Beside the map, not in it, so that it stays put while the map turns. */
-export function ZoomControl({ map, globe = null, panelWidth = WIDE_PADDING.topLeft[0], className }: Props) {
+export function ZoomControl({ map, globe = null, panelWidth = WIDE_PADDING.topLeft[0], className, children }: Props) {
   /** Around the middle of what the panel leaves free, which is where the airport is. */
   const zoomBy = (steps: number) => {
     if (globe !== null) {
@@ -54,6 +56,7 @@ export function ZoomControl({ map, globe = null, panelWidth = WIDE_PADDING.topLe
   return (
     <div className={twMerge("absolute right-5 bottom-5 z-10 hidden flex-col items-center gap-2 md:flex", className)}>
       <CompassButton map={map} className={ROUND_BUTTON} />
+      {children}
       <div className="flex flex-col divide-y divide-gray-200 overflow-hidden rounded-full border border-gray-200 bg-white dark:divide-gray-700 dark:border-gray-700 dark:bg-gray-900">
         <ZoomStep label="Zoom in" onClick={() => zoomBy(1)}>
           <LuPlus aria-hidden className="size-5" />

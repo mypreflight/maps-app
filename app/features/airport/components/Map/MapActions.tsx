@@ -1,6 +1,6 @@
-import { OpenMyPreflight } from "~/features/airport/components/Map/OpenMyPreflight";
 import { ProjectionButton } from "~/features/airport/components/Map/ProjectionButton";
 import { ROUND_BUTTON } from "~/features/airport/components/Map/roundButton";
+import { SignInButton } from "~/features/airport/components/Map/SignInButton";
 import { ThemeButton } from "~/features/airport/components/Map/ThemeButton";
 import type { MapProjection } from "~/features/airport/model/mapProjection.model";
 
@@ -18,7 +18,7 @@ export function MapActions({ projection, onProjectionChange }: Props) {
         <ProjectionButton projection={projection} onChange={onProjectionChange} className={ROUND_BUTTON} />
       )}
       <ThemeButton className={ROUND_BUTTON} />
-      <OpenMyPreflight />
+      <SignInButton />
     </div>
   );
 }
