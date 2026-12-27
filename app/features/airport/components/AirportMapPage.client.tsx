@@ -20,16 +20,22 @@ import { AirportListBody } from "~/features/airport/components/Panel/AirportList
 import { AirportPanel } from "~/features/airport/components/Panel/AirportPanel";
 import { AirportSummary } from "~/features/airport/components/Panel/AirportSummary";
 import { FiltersDrawer } from "~/features/airport/components/Panel/FiltersDrawer";
+import { NotamReports } from "~/features/airport/components/Panel/NotamReports";
 import { PanelHeader } from "~/features/airport/components/Panel/PanelHeader";
+import { UndrawnClosures } from "~/features/airport/components/Panel/UndrawnClosures";
+import { WeatherReports } from "~/features/airport/components/Panel/WeatherReports";
 import { useAirportDrawing } from "~/features/airport/hooks/useAirportDrawing";
 import { useAirportMarkers } from "~/features/airport/hooks/useAirportMarkers";
+import { useGroundReport } from "~/features/airport/hooks/useGroundReport";
 import { useIsZoomedIn } from "~/features/airport/hooks/useIsZoomedIn";
 import { useMapProjection } from "~/features/airport/hooks/useMapProjection";
 import { useMapTurnGestures } from "~/features/airport/hooks/useMapTurn";
 import type { AirportMarker } from "~/features/airport/model/airport.model";
+import type { AirportTab } from "~/features/airport/model/airportTab.model";
 import { airportBounds } from "~/features/airport/model/calculation/airportBounds.calculation";
 import { bestMatch, findByCode, searchAirports } from "~/features/airport/model/calculation/airportSearch.calculation";
 import { countLayers } from "~/features/airport/model/calculation/layerCounts.calculation";
+import { type ClosureSource, ClosureSourceKind } from "~/features/airport/model/closure.model";
 import { DEFAULT_LAYERS, type MapLayer } from "~/features/airport/model/mapLayer.model";
 import { MapProjection } from "~/features/airport/model/mapProjection.model";
 import { airportTitle } from "~/features/airport/model/mapper/airportHead.mapper";
@@ -40,9 +46,18 @@ import { AirportZoomStages } from "~/features/airport-map/components/AirportZoom
 import { ChartMovement } from "~/features/airport-map/components/ChartMovement";
 import { MapTileLayer } from "~/features/flight/components/Map/Element/MapTileLayer";
 import { MapWorldConstraint } from "~/features/flight/components/Map/Element/MapWorldConstraint";
+import type { Runway } from "~/features/runway";
 import { SHELL_BARS_QUERY, useMediaQuery } from "~/shared/hooks/useMediaQuery";
 import { usePageTitle } from "~/shared/hooks/usePageTitle";
 import { prefersReducedMotion } from "~/shared/lib/reducedMotion";
+
+/** The tab someone opened, and the ATIS or NOTAM they asked for there. It lasts while its airport is open. */
+type OpenedTab = {
+  code: string | null;
+  tab: AirportTab;
+  asked: ClosureSource | null;
+  askedAt: number;
+};
 
 type Props = {
   code: string | null;
@@ -51,15 +66,17 @@ type Props = {
 };
 
 const NO_AIRPORTS: AirportMarker[] = [];
+const NOTHING_ASKED: OpenedTab = { code: null, tab: "info", asked: null, askedAt: 0 };
 /** With no airport drawn, the zoom stages only fade the names of the airports in. */
 const NO_BOUNDS = L.latLngBounds([0, 0], [0, 0]);
+const NO_RUNWAYS: Runway[] = [];
 const START_CENTER: [number, number] = [50, 10];
 const START_ZOOM = 4;
 const WITHOUT_TAXIWAYS = "Taxiways aren’t in yet. The map shows runways, terminals and stands.";
 
 export function AirportMapPage({ code, builtAirport = null }: Props) {
   const navigate = useNavigate();
-  const { key: visit } = useLocation();
+  const { key: visit, state: arrival } = useLocation();
   const isWide = useMediaQuery(SHELL_BARS_QUERY);
   const { airports, hasFailed: haveAirportsFailed, retry: retryAirports } = useAirportMarkers();
   const [query, setQuery] = useState("");
@@ -89,6 +106,37 @@ export function AirportMapPage({ code, builtAirport = null }: Props) {
   const isNear = useIsZoomedIn(map, DRAWN_FROM_ZOOM);
   const drawn = isNear || isDrawnFromFarOut ? drawing : null;
   const bounds = useMemo(() => (place ? airportBounds(place.airport, place.records) : null), [place]);
+
+  const signedIn = useGroundReport(open?.id ?? null, drawing);
+  /** Signing in comes back to the tab it began on. */
+  const [opened, setOpened] = useState<OpenedTab>(() => ({
+    code,
+    tab: (arrival as { tab?: AirportTab } | null)?.tab ?? "info",
+    asked: null,
+    askedAt: 0,
+  }));
+
+  useEffect(() => {
+    if (code !== null) setOpened((current) => (current.code === code ? current : { ...NOTHING_ASKED, code }));
+  }, [code]);
+
+  const openTab = (tab: AirportTab) => setOpened({ ...NOTHING_ASKED, code, tab });
+  const openSource = useCallback(
+    (asked: ClosureSource) => {
+      setOpened({
+        code,
+        tab: asked.kind === ClosureSourceKind.Atis ? "weather" : "notams",
+        asked,
+        askedAt: Date.now(),
+      });
+      setView("airport");
+    },
+    [code],
+  );
+  const askedFor = (kind: ClosureSourceKind) =>
+    opened.asked?.kind === kind ? { id: opened.asked.id, key: String(opened.askedAt) } : null;
+  const askedAtis = askedFor(ClosureSourceKind.Atis);
+  const askedNotam = askedFor(ClosureSourceKind.Notam);
 
   /** A phone's sheet still shows these while it goes down, after the airport has closed. */
   const [lastOpen, setLastOpen] = useState(open);
@@ -264,7 +312,14 @@ export function AirportMapPage({ code, builtAirport = null }: Props) {
         />
         <AirportMarkers airports={known} drawnId={drawn?.airport.id ?? null} onOpen={openAirport} />
         {drawn && bounds ? (
-          <AirportLayer key={drawn.airport.id} drawing={drawn} bounds={bounds} layers={layers} />
+          <AirportLayer
+            key={drawn.airport.id}
+            drawing={drawn}
+            bounds={bounds}
+            layers={layers}
+            report={signedIn?.ground}
+            onOpenSource={openSource}
+          />
         ) : (
           <AirportZoomStages bounds={NO_BOUNDS} />
         )}
@@ -325,6 +380,40 @@ export function AirportMapPage({ code, builtAirport = null }: Props) {
             <AirportDetails
               key={inSummary.id}
               airport={inSummary}
+              tab={opened.tab}
+              onTabChange={openTab}
+              reports={
+                signedIn === null
+                  ? null
+                  : {
+                      weather: (
+                        <WeatherReports
+                          reports={signedIn.reports}
+                          atis={signedIn.atis}
+                          runways={drawing?.records.runways ?? NO_RUNWAYS}
+                          asked={askedAtis && { reportId: askedAtis.id, key: askedAtis.key }}
+                        />
+                      ),
+                      notams: (
+                        <NotamReports
+                          icaoCode={inSummary.icaoCode}
+                          reports={signedIn.reports}
+                          asked={askedNotam && { notamId: askedNotam.id, key: askedNotam.key }}
+                        />
+                      ),
+                    }
+              }
+              closures={
+                signedIn !== null &&
+                drawing !== null && (
+                  <UndrawnClosures
+                    undrawn={signedIn.ground.closed.undrawn}
+                    unread={signedIn.closures.unread}
+                    isMissingNotams={signedIn.closures.isMissingNotams}
+                    onOpenSource={openSource}
+                  />
+                )
+              }
               notice={inSheet !== null && inSheet.chart.taxiways.length === 0 ? WITHOUT_TAXIWAYS : null}
               hasFailed={hasFailed}
               onRetry={retry}

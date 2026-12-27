@@ -1,5 +1,7 @@
 import { type KeyboardEvent, type ReactNode, useEffect, useRef } from "react";
 import { LuX } from "react-icons/lu";
+import { ClosureLines } from "~/features/airport/components/Briefing/ClosureLines";
+import type { ClosureSource, ReportedClosure } from "~/features/airport/model/closure.model";
 import {
   BridgeAvailability,
   DeicingCapability,
@@ -21,6 +23,8 @@ import type { EnumOption } from "~/shared/lib/buildEnumLookup";
 type Props = {
   parkingPosition: ParkingPosition;
   terminal: Terminal | null;
+  closures: ReportedClosure[];
+  onOpenSource?: (source: ClosureSource) => void;
   actions?: ReactNode;
   onClose: () => void;
 };
@@ -99,7 +103,7 @@ function summaryOf(stand: ParkingPosition): string {
     .join(" · ");
 }
 
-export function StandPopupCard({ parkingPosition, terminal, actions, onClose }: Props) {
+export function StandPopupCard({ parkingPosition, terminal, closures, onOpenSource, actions, onClose }: Props) {
   const cardRef = useRef<HTMLElement>(null);
   const name = standName(parkingPosition.name);
   const place = [terminal?.fullName, labelOf(gateLocationOptions, parkingPosition.location)]
@@ -130,7 +134,7 @@ export function StandPopupCard({ parkingPosition, terminal, actions, onClose }: 
       tabIndex={-1}
       aria-label={`Stand ${name}`}
       onKeyDown={onKeyDown}
-      className="w-58 text-start outline-none"
+      className={`${closures.length === 0 ? "w-58" : "w-75"} text-start outline-none`}
     >
       <header className="flex items-center gap-2 ps-3 pe-1 pt-1.5">
         <h3 className="font-mono text-base leading-6 font-bold text-gray-900 dark:text-white">{name}</h3>
@@ -145,6 +149,7 @@ export function StandPopupCard({ parkingPosition, terminal, actions, onClose }: 
         </button>
       </header>
       <div className="flex flex-col gap-1.5 px-3 pt-0.5 pb-2">
+        <ClosureLines closures={closures} onOpenSource={onOpenSource} />
         <p className="text-xs text-gray-700 dark:text-gray-300">{summaryOf(parkingPosition)}</p>
         {services.length === 0 ? (
           <p className="text-xs text-gray-500 dark:text-gray-400">No services recorded</p>

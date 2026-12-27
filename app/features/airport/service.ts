@@ -1,6 +1,8 @@
-import type { Airport, AirportMarker } from "~/features/airport/model/airport.model";
+import type { Airport, AirportMarker, AirportWeatherReport } from "~/features/airport/model/airport.model";
+import type { AirportClosures } from "~/features/airport/model/closure.model";
 import type { AirportRecords } from "~/features/airport-map/model/airportMap.model";
 import type { Gate } from "~/features/gate";
+import type { Notam } from "~/features/notam/model/notam.model";
 import type { ParkingPosition } from "~/features/parking-position";
 import type { Runway } from "~/features/runway";
 import type { Terminal } from "~/features/terminal";
@@ -23,5 +25,18 @@ export class AirportService {
       fetchPublic<Gate[]>(`/airport/${airportId}/gate`),
     ]);
     return { runways, terminals, parkingPositions, gates };
+  }
+
+  /** The reports of every source. Which one shows first is the user's own choice, made in the app. */
+  async fetchWeather(airportId: string): Promise<AirportWeatherReport[]> {
+    return fetchPublic<AirportWeatherReport[]>(`/airport/${airportId}/weather?source=all`);
+  }
+
+  async fetchNotams(airportId: string): Promise<Notam[]> {
+    return fetchPublic<Notam[]>(`/airport/${airportId}/notam`);
+  }
+
+  async fetchClosures(airportId: string): Promise<AirportClosures> {
+    return fetchPublic<AirportClosures>(`/airport/${airportId}/closure`);
   }
 }

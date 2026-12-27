@@ -1,9 +1,11 @@
+import type L from "leaflet";
 import { Fragment, useMemo, useState } from "react";
 import { Polygon, Polyline, useMap, useMapEvents } from "react-leaflet";
 import { CENTERLINES_ZOOM_THRESHOLD } from "~/features/airport-map/components/chartZooms";
 import { PrecisePolyline } from "~/features/airport-map/components/PrecisePolyline";
 import { chartRunways } from "~/features/airport-map/model/calculation/chartRunway.calculation";
 import { NUMBER_HEIGHT_M, NUMBER_STROKE_M } from "~/features/airport-map/model/calculation/runwayNumbers.calculation";
+import { RUNWAY_STATUS_PANE } from "~/features/flight/components/Map/Element/airportPanes";
 import { RunwayPaint } from "~/features/flight/components/Map/Element/RunwayPaint";
 import type { Runway } from "~/features/runway";
 import { runwaySurfaceClass } from "~/features/runway/model/mapper/runwaySurfaceClass.mapper";
@@ -15,21 +17,49 @@ type Props = {
   confirmedRunwayIds: string[];
   flightRunwayIds: string[];
   inUseRunwayIds: string[];
+  selectedRunwayId?: string | null;
+  onSelectClosed?: (ends: Runway[], position: L.LatLng) => void;
 };
 
 const CENTERLINE_STRIPE_M = 30;
 const CENTERLINE_GAP_M = 20;
 const VISIBLE_MARK_DEVICE_PX = 2;
 const VISIBLE_NUMBER_PX = 8;
+const EASY_TO_HIT_PX = 16;
+const OUTLINE_PX = 3;
 
-export function ChartRunways({ runways, closedRunwayIds, confirmedRunwayIds, flightRunwayIds, inUseRunwayIds }: Props) {
+export function ChartRunways({
+  runways,
+  closedRunwayIds,
+  confirmedRunwayIds,
+  flightRunwayIds,
+  inUseRunwayIds,
+  selectedRunwayId = null,
+  onSelectClosed,
+}: Props) {
   const map = useMap();
   const [zoom, setZoom] = useState(map.getZoom());
   useMapEvents({ zoomend: () => setZoom(map.getZoom()) });
   const drawn = useMemo(() => chartRunways(runways), [runways]);
 
+  const closedRibbons = drawn
+    .map(({ ribbon }) => ribbon)
+    .filter(({ ends }) => ends.some(({ id }) => closedRunwayIds.includes(id)));
+
   return (
     <>
+      {closedRibbons
+        .filter(({ ends }) => ends.some(({ id }) => id === selectedRunwayId))
+        .map((ribbon) => (
+          <Polygon
+            key={`${ribbon.key}-outline`}
+            pane={RUNWAY_STATUS_PANE.name}
+            positions={ribbon.polygon}
+            className="chart-closed-outline"
+            interactive={false}
+            pathOptions={{ fill: false, weight: OUTLINE_PX * 2 }}
+          />
+        ))}
       {drawn.map(({ ribbon }) => (
         <Polygon
           key={ribbon.key}
@@ -102,6 +132,19 @@ export function ChartRunways({ runways, closedRunwayIds, confirmedRunwayIds, fli
           </Fragment>
         );
       })}
+      {onSelectClosed !== undefined &&
+        closedRibbons.map((ribbon) => (
+          <Polyline
+            key={`${ribbon.key}-hit`}
+            positions={ribbon.centerline}
+            className="chart-closed-hit"
+            pathOptions={{
+              fill: false,
+              weight: Math.max(EASY_TO_HIT_PX, ribbon.width / metersPerPixel(ribbon.centerline[0][0], zoom)),
+            }}
+            eventHandlers={{ click: ({ latlng }) => onSelectClosed(ribbon.ends, latlng) }}
+          />
+        ))}
     </>
   );
 }

@@ -87,7 +87,6 @@ type LengthLabelProps = {
   fontSize: number;
 };
 
-const CLOSED_BADGE_EXTRA_OFFSET_PX = 6;
 const BADGE_INSET_PX = 24;
 const BADGE_MIN_GAP_PX = 52;
 const NARROWEST_OUTLINE_GAP_PX = 1.75;
@@ -121,11 +120,7 @@ function isInUse(runway: Runway, runwaysInUse: RunwaysInUse): boolean {
   return runwaysInUse.arrival.includes(runway.id) || runwaysInUse.departure.includes(runway.id);
 }
 
-function outlineClass(closed: boolean, flown: boolean): string {
-  if (closed) {
-    return "rw-status rw-status--closed";
-  }
-
+function outlineClass(flown: boolean): string {
   return flown ? "rw-status rw-status--flight" : "rw-status rw-status--in-use";
 }
 
@@ -308,13 +303,11 @@ function placeLengthLabels(runways: RunwayOnScreen[]): Map<string, LengthPlaceme
 
 function RunwayEndBadge({ position, designator, course, state, isPicked, rotation, scale, onSelect }: EndBadgeProps) {
   const icon = useMemo(() => {
-    const status = state === "closed" ? '<span class="map-runway-end__status">CLSD</span>' : "";
-
     return L.divIcon({
       className: "map-marker",
       iconSize: [0, 0],
       iconAnchor: [0, 0],
-      html: `<span class="map-runway-end map-runway-end--${state}${isPicked ? " map-runway-end--picked" : ""}" style="transform: translate(-50%, -50%) rotate(${rotation.toFixed(1)}deg) scale(${scale.toFixed(2)})"><span class="map-runway-end__designator">${escapeHtml(designator)}</span><span class="map-runway-end__course">${escapeHtml(course)}</span>${status}</span>`,
+      html: `<span class="map-runway-end map-runway-end--${state}${isPicked ? " map-runway-end--picked" : ""}" style="transform: translate(-50%, -50%) rotate(${rotation.toFixed(1)}deg) scale(${scale.toFixed(2)})"><span class="map-runway-end__designator">${escapeHtml(designator)}</span><span class="map-runway-end__course">${escapeHtml(course)}</span></span>`,
     });
   }, [designator, course, state, isPicked, rotation, scale]);
 
@@ -322,7 +315,7 @@ function RunwayEndBadge({ position, designator, course, state, isPicked, rotatio
     <Marker
       position={position}
       icon={icon}
-      title={`Runway ${designator}`}
+      title={`Runway ${designator}${state === "closed" ? ", closed" : ""}`}
       interactive={onSelect !== undefined}
       keyboard={onSelect !== undefined}
       zIndexOffset={isPicked || state === "in-use" || state === "closed" ? 500 : 0}
@@ -402,10 +395,9 @@ export function RunwayStatusLayer({
 
   const onScreen: RunwayOnScreen[] = ribbons.map((ribbon) => {
     const [head, tail] = ribbon.centerline;
-    const closed = ribbon.ends.some(({ id }) => closedRunwayIds.includes(id));
     const widthPx = ribbon.width / metersPerPixel(head[0], zoom);
     const scale = badgeScale(zoom, widthPx);
-    const offset = (closed ? BADGE_OFFSET_PX + CLOSED_BADGE_EXTRA_OFFSET_PX : BADGE_OFFSET_PX) * scale;
+    const offset = BADGE_OFFSET_PX * scale;
     const centreline: ScreenSegment = [map.latLngToContainerPoint(head), map.latLngToContainerPoint(tail)];
 
     return {
@@ -430,19 +422,18 @@ export function RunwayStatusLayer({
           const closed = ribbon.ends.some(({ id }) => closedRunwayIds.includes(id));
           const inUse = !closed && ribbon.ends.some((end) => isInUse(end, runwaysInUse));
           const outline = outlines.get(ribbon.key);
-          const confirmed = ribbon.ends.some(({ id }) => confirmedRunwayIds.includes(id));
+          const confirmed = !closed && ribbon.ends.some(({ id }) => confirmedRunwayIds.includes(id));
+          const flown = !closed && !confirmed && ribbon.ends.some(({ id }) => flightRunwayIds.includes(id));
 
-          const flown = !confirmed && ribbon.ends.some(({ id }) => flightRunwayIds.includes(id));
-
-          if (outline === undefined || !(closed || inUse || confirmed || flown)) {
+          if (outline === undefined || !(inUse || confirmed || flown)) {
             return null;
           }
 
           return (
             <Polygon
-              key={`${ribbon.key}-${outlineClass(closed, flown)}`}
+              key={`${ribbon.key}-${outlineClass(flown)}`}
               positions={outline.positions}
-              className={outlineClass(closed, flown)}
+              className={outlineClass(flown)}
               interactive={false}
               pathOptions={{ fill: false, weight: outline.weight }}
             />

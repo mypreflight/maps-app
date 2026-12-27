@@ -31,7 +31,7 @@ const meta = {
       />
     ),
     isSearchOpen: false,
-    children: <AirportDetails airport={warsaw} />,
+    children: <AirportDetails airport={warsaw} tab="info" onTabChange={fn()} />,
   },
   parameters: { layout: "fullscreen" },
   decorators: [

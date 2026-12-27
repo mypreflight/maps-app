@@ -1,12 +1,14 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { expect, userEvent, within } from "storybook/test";
 import { SignInPanel } from "~/features/airport/components/Panel/SignInPanel";
-import { warsaw } from "../support/airports";
+import { signIn, withAuth } from "../support/auth";
 
 const meta = {
   title: "Panel/Sign-in panel",
   component: SignInPanel,
-  args: { airportId: warsaw.id, tab: "weather" },
+  args: { tab: "weather" },
   decorators: [
+    withAuth(null),
     (Story) => (
       <div className="w-[358px] bg-white dark:bg-gray-900">
         <Story />
@@ -18,7 +20,13 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-export const Weather: Story = {};
+/** Signing in comes back to the tab it began on. */
+export const Weather: Story = {
+  play: async ({ canvasElement }) => {
+    await userEvent.click(within(canvasElement).getByRole("button", { name: "Sign in" }));
+    await expect(signIn).toHaveBeenLastCalledWith({ path: "/", tab: "weather" });
+  },
+};
 
 export const Notams: Story = { args: { tab: "notams" } };
 

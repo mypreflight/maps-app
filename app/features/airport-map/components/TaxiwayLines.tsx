@@ -1,7 +1,12 @@
-import L from "leaflet";
+import L, { type LatLngTuple } from "leaflet";
 import { useDeferredValue, useMemo, useState } from "react";
 import { Marker, useMap, useMapEvents } from "react-leaflet";
-import { TAXIWAY_NAMES_PANE, TAXIWAY_PAINT_PANE, TAXIWAYS_PANE } from "~/features/airport-map/components/chartPanes";
+import {
+  CLOSED_TAXIWAYS_PANE,
+  TAXIWAY_NAMES_PANE,
+  TAXIWAY_PAINT_PANE,
+  TAXIWAYS_PANE,
+} from "~/features/airport-map/components/chartPanes";
 import { CENTERLINES_ZOOM_THRESHOLD } from "~/features/airport-map/components/chartZooms";
 import { PrecisePolygon, PrecisePolyline } from "~/features/airport-map/components/PrecisePolyline";
 import { useViewBounds } from "~/features/airport-map/hooks/useViewBounds";
@@ -16,7 +21,7 @@ import {
   plateText,
   withWingspanLimits,
 } from "~/features/airport-map/model/calculation/taxiwayMarks.calculation";
-import { TAXIWAY_WIDTH_M } from "~/features/airport-map/model/calculation/taxiwayPavement.calculation";
+import { closedPavement, TAXIWAY_WIDTH_M } from "~/features/airport-map/model/calculation/taxiwayPavement.calculation";
 import type {
   HoldingPoint,
   Pavement,
@@ -35,7 +40,11 @@ type Props = {
   runways: RunwayStrip[];
   reserved: ReservedName[];
   selectedRef: string | null;
-  onSelect: (ref: string) => void;
+  closedTaxiways: Taxiway[];
+  openTaxiways: Taxiway[];
+  /** Whether the closed pavement itself takes a click, not only its letter. */
+  opensClosed: boolean;
+  onSelect: (ref: string, position: LatLngTuple) => void;
 };
 
 const MIN_WIDTH_PX = 1.5;
@@ -45,7 +54,9 @@ const CENTERLINE_WIDTH_M = 0.9;
 const MAJOR_TAXIWAY_M = 400;
 const STOP_NAME_ZOOM_THRESHOLD = 16;
 const LIMITS_ZOOM_THRESHOLD = 16;
-
+const EASY_TO_HIT_PX = 14;
+const OUTLINE_PX = 3;
+const NO_PAVEMENT: Pavement[] = [];
 const NO_PLATES: TaxiwayLabel[] = [];
 
 const LINE_COLORS: TaxiwayColor[] = ["yellow", "green", "red", "orange", "blue"];
@@ -60,12 +71,27 @@ function plateIcon({ ref, limit }: PlateText, color: TaxiwayColor, active: boole
   });
 }
 
-export function TaxiwayLines({ taxiways, pavement, holdingPoints, runways, reserved, selectedRef, onSelect }: Props) {
+export function TaxiwayLines({
+  taxiways,
+  pavement,
+  holdingPoints,
+  runways,
+  reserved,
+  selectedRef,
+  closedTaxiways,
+  openTaxiways,
+  opensClosed,
+  onSelect,
+}: Props) {
   const map = useMap();
   const view = useViewBounds();
   const [zoom, setZoom] = useState(map.getZoom());
   useMapEvents({ zoomend: () => setZoom(map.getZoom()) });
 
+  const closed = useMemo(
+    () => (openTaxiways.length === 0 ? pavement : closedPavement(closedTaxiways, openTaxiways, runways)),
+    [closedTaxiways, openTaxiways, pavement, runways],
+  );
   const centerlines = useMemo(
     () =>
       LINE_COLORS.map((color) => ({
@@ -74,15 +100,36 @@ export function TaxiwayLines({ taxiways, pavement, holdingPoints, runways, reser
       })).filter(({ paths }) => paths.length > 0),
     [taxiways],
   );
+  const closedNames = useMemo(
+    () => [...new Set(closedTaxiways.flatMap(({ ref }) => (ref === null ? [] : [ref])))],
+    [closedTaxiways],
+  );
+  const isClosedSelected = selectedRef !== null && closedNames.includes(selectedRef);
   const selected = useMemo(
-    () => taxiways.filter(({ ref }) => ref !== null && ref === selectedRef).map(({ path }) => path),
-    [taxiways, selectedRef],
+    () =>
+      isClosedSelected ? [] : taxiways.filter(({ ref }) => ref !== null && ref === selectedRef).map(({ path }) => path),
+    [taxiways, selectedRef, isClosedSelected],
+  );
+  const outlined = useMemo(
+    () =>
+      isClosedSelected
+        ? closedPavement(
+            closedTaxiways.filter(({ ref }) => ref === selectedRef),
+            openTaxiways,
+            runways,
+          )
+        : NO_PAVEMENT,
+    [closedTaxiways, openTaxiways, runways, selectedRef, isClosedSelected],
   );
   const scale = metersPerPixel(taxiways[0].path[0][0], zoom);
   const namesZoom = useDeferredValue(zoom);
   const namesScale = metersPerPixel(taxiways[0].path[0][0], namesZoom);
   const hasLimits = namesZoom >= LIMITS_ZOOM_THRESHOLD;
   const lettered = useMemo(() => (hasLimits ? withWingspanLimits(taxiways) : taxiways), [hasLimits, taxiways]);
+  const letteredClosed = useMemo(() => {
+    if (openTaxiways.length === 0) return [];
+    return hasLimits ? withWingspanLimits(closedTaxiways) : closedTaxiways;
+  }, [hasLimits, closedTaxiways, openTaxiways]);
   const hasPlates = namesZoom >= NAMES_ZOOM_THRESHOLD || selectedRef !== null;
   const plates = useMemo(
     () =>
@@ -95,16 +142,18 @@ export function TaxiwayLines({ taxiways, pavement, holdingPoints, runways, reser
             namesScale,
             namesZoom >= STOP_NAME_ZOOM_THRESHOLD,
             reserved,
+            letteredClosed,
           )
         : NO_PLATES,
-    [hasPlates, lettered, holdingPoints, runways, reserved, namesScale, namesZoom],
+    [hasPlates, lettered, holdingPoints, runways, reserved, letteredClosed, namesScale, namesZoom],
   );
   const roomyPlates = useMemo(
     () =>
       labelsWithRoom(
         plates.filter(
-          ({ length }) =>
-            namesZoom >= EVERY_NAME_ZOOM_THRESHOLD || (namesZoom >= NAMES_ZOOM_THRESHOLD && length >= MAJOR_TAXIWAY_M),
+          ({ length, isOnClosed }) =>
+            namesZoom >= EVERY_NAME_ZOOM_THRESHOLD ||
+            (namesZoom >= NAMES_ZOOM_THRESHOLD && (isOnClosed || length >= MAJOR_TAXIWAY_M)),
         ),
         namesScale,
       ),
@@ -139,6 +188,37 @@ export function TaxiwayLines({ taxiways, pavement, holdingPoints, runways, reser
           interactive={false}
           pathOptions={{ weight: width }}
         />
+        {outlined.map(({ id, rings }) => (
+          <PrecisePolygon
+            key={`${selectedRef}-${id}`}
+            positions={rings}
+            className="chart-closed-outline"
+            fill={false}
+            interactive={false}
+            weight={OUTLINE_PX * 2}
+          />
+        ))}
+      </AirportPaneLayer>
+      <AirportPaneLayer pane={CLOSED_TAXIWAYS_PANE}>
+        {closed.map(({ id, rings }) => (
+          <PrecisePolygon
+            key={`${id}-${rings.length}-${rings[0].length}`}
+            positions={rings}
+            className="chart-pavement chart-pavement--closed"
+            interactive={false}
+            weight={1}
+          />
+        ))}
+        {(opensClosed ? closedNames : []).map((ref) => (
+          <PrecisePolyline
+            key={ref}
+            positions={closedTaxiways.filter((taxiway) => taxiway.ref === ref).map(({ path }) => path)}
+            className="chart-closed-hit"
+            fill={false}
+            pathOptions={{ weight: Math.max(EASY_TO_HIT_PX, width) }}
+            eventHandlers={{ click: ({ latlng }) => onSelect(ref, [latlng.lat, latlng.lng]) }}
+          />
+        ))}
       </AirportPaneLayer>
       <AirportPaneLayer pane={TAXIWAY_PAINT_PANE}>
         {zoom >= CENTERLINES_ZOOM_THRESHOLD &&
@@ -160,7 +240,7 @@ export function TaxiwayLines({ taxiways, pavement, holdingPoints, runways, reser
             position={position}
             icon={icon}
             alt={`Taxiway ${ref}`}
-            eventHandlers={{ click: () => onSelect(ref) }}
+            eventHandlers={{ click: () => onSelect(ref, position) }}
           />
         ))}
       </AirportPaneLayer>

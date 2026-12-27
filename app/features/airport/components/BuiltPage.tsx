@@ -48,7 +48,7 @@ export function BuiltPage({ data }: Props) {
       >
         {facts !== null && (
           <>
-            <AirportDetails airport={facts.airport} />
+            <AirportDetails airport={facts.airport} tab="info" onTabChange={ignore} />
             <p className="sr-only">{airportContents(facts)}</p>
           </>
         )}
