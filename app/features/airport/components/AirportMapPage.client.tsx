@@ -19,6 +19,7 @@ import { AirportDetails } from "~/features/airport/components/Panel/AirportDetai
 import { AirportListBody } from "~/features/airport/components/Panel/AirportListBody";
 import { AirportPanel } from "~/features/airport/components/Panel/AirportPanel";
 import { AirportSummary } from "~/features/airport/components/Panel/AirportSummary";
+import { AtisReports } from "~/features/airport/components/Panel/AtisReports";
 import { FiltersDrawer } from "~/features/airport/components/Panel/FiltersDrawer";
 import { NotamReports } from "~/features/airport/components/Panel/NotamReports";
 import { PanelHeader } from "~/features/airport/components/Panel/PanelHeader";
@@ -125,7 +126,7 @@ export function AirportMapPage({ code, builtAirport = null }: Props) {
     (asked: ClosureSource) => {
       setOpened({
         code,
-        tab: asked.kind === ClosureSourceKind.Atis ? "weather" : "notams",
+        tab: asked.kind === ClosureSourceKind.Atis ? "atis" : "notams",
         asked,
         askedAt: Date.now(),
       });
@@ -386,8 +387,9 @@ export function AirportMapPage({ code, builtAirport = null }: Props) {
                 signedIn === null
                   ? null
                   : {
-                      weather: (
-                        <WeatherReports
+                      weather: <WeatherReports weather={signedIn.reports.weather} />,
+                      atis: (
+                        <AtisReports
                           reports={signedIn.reports}
                           atis={signedIn.atis}
                           runways={drawing?.records.runways ?? NO_RUNWAYS}

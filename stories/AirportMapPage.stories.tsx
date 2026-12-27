@@ -482,6 +482,8 @@ export const TurnedWithTwoFingers: Story = {
     twist(60);
     await waitFor(() => expect(canvas.getByRole("button", { name: "Turn north up" })).toBeVisible());
     await expect(Number.parseFloat(map.style.transform.replace("rotate(", ""))).toBeCloseTo(45);
+    /** The next story takes the map away, and Leaflet fails when that happens during the zoom a pinch ends with. */
+    await waitFor(() => expect(map.querySelector(".leaflet-zoom-anim")).toBeNull());
   },
 };
 
@@ -506,7 +508,10 @@ export const SignedInWithClosures: Story = {
     await expect(await canvas.findByRole("tab", { name: "NOTAMs", selected: true })).toBeInTheDocument();
     await waitFor(() => expect(canvas.getByRole("article", { name: "NOTAM A5501/26" })).toHaveFocus());
     await userEvent.click(canvas.getByRole("tab", { name: "Weather" }));
+    await expect(canvas.queryByRole("article")).toBeNull();
+    await userEvent.click(canvas.getByRole("tab", { name: "ATIS" }));
     await expect(canvas.getByRole("article", { name: "ATIS K" })).toBeInTheDocument();
+    await expect(canvas.queryByRole("group", { name: "ATIS source" })).toBeNull();
   },
 };
 

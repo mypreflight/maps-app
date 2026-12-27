@@ -28,8 +28,12 @@ export const Weather: Story = {
   },
 };
 
+export const Atis: Story = { args: { tab: "atis" } };
+
 export const Notams: Story = { args: { tab: "notams" } };
 
 export const WeatherAtNight: Story = { globals: { theme: "dark" } };
+
+export const AtisAtNight: Story = { args: { tab: "atis" }, globals: { theme: "dark" } };
 
 export const NotamsAtNight: Story = { args: { tab: "notams" }, globals: { theme: "dark" } };

@@ -5,6 +5,7 @@ import { useLocation } from "react-router";
 import { useAuth } from "~/app-state/useAuth";
 import logo from "~/assets/logo.svg";
 import { Fact } from "~/features/airport/components/Panel/Fact";
+import { AtisScene } from "~/features/airport/components/Panel/Scene/AtisScene";
 import { NotamScene } from "~/features/airport/components/Panel/Scene/NotamScene";
 import { WeatherScene } from "~/features/airport/components/Panel/Scene/WeatherScene";
 import type { SignedInTab } from "~/features/airport/model/airportTab.model";
@@ -18,8 +19,13 @@ type Offer = {
 const OFFERS: Record<SignedInTab, Offer> = {
   weather: {
     title: "Weather is for signed-in users",
-    contents: "METAR, TAF and ATIS",
+    contents: "METAR and TAF",
     scene: <WeatherScene />,
+  },
+  atis: {
+    title: "ATIS is for signed-in users",
+    contents: "And the runways in use",
+    scene: <AtisScene />,
   },
   notams: {
     title: "NOTAMs are for signed-in users",

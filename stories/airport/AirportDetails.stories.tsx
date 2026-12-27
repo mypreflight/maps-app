@@ -27,13 +27,14 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** Weather and NOTAMs say who they are for, and signing in comes back to them. */
+/** Weather, ATIS and NOTAMs say who they are for, and signing in comes back to them. */
 export const Tabs: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await expect(canvas.getByRole("tabpanel", { name: "Info" })).toHaveTextContent("International hub");
     for (const [name, title, tab] of [
       ["Weather", "Weather is for signed-in users", "weather"],
+      ["ATIS", "ATIS is for signed-in users", "atis"],
       ["NOTAMs", "NOTAMs are for signed-in users", "notams"],
     ]) {
       await userEvent.click(canvas.getByRole("tab", { name }));
@@ -47,11 +48,13 @@ export const Tabs: Story = {
 
 /** Someone signed in finds the reports in place of the way in. */
 export const SignedIn: Story = {
-  args: { reports: { weather: <p>The weather</p>, notams: <p>The NOTAMs</p> } },
+  args: { reports: { weather: <p>The weather</p>, atis: <p>The ATIS</p>, notams: <p>The NOTAMs</p> } },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await userEvent.click(canvas.getByRole("tab", { name: "Weather" }));
     await expect(canvas.getByRole("tabpanel")).toHaveTextContent("The weather");
+    await userEvent.keyboard("{ArrowRight}");
+    await expect(canvas.getByRole("tabpanel", { name: "ATIS" })).toHaveTextContent("The ATIS");
     await userEvent.click(canvas.getByRole("tab", { name: "NOTAMs" }));
     await expect(canvas.getByRole("tabpanel")).toHaveTextContent("The NOTAMs");
     await expect(canvas.queryByRole("button", { name: "Sign in" })).toBeNull();

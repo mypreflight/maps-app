@@ -133,7 +133,10 @@ function reportOf(
   };
 }
 
-/** An ATIS that closes taxiway A1, which the map draws red, and part of taxiway B, which it can only say. */
+/**
+ * An ATIS that closes taxiway A1, which the map draws red, and part of taxiway B, which it can only say. The real one is
+ * from five hours ago, so nothing of it may show.
+ */
 export function warsawWeather(): AirportWeatherReport[] {
   const closed = { facility: ClosureFacility.Taxiway, from: null, to: null, isLimited: false, maxWingspan: null };
   return [
@@ -152,6 +155,11 @@ export function warsawWeather(): AirportWeatherReport[] {
         { ...closed, name: "A1", extent: ClosureExtent.Whole, text: "TWY A1 CLSD" },
         { ...closed, name: "B", extent: ClosureExtent.Part, text: "TWY B PARTLY CLSD" },
       ],
+    },
+    {
+      ...reportOf(WeatherSource.AtisGuru, WeatherInformationType.Atis, "EPWA ATIS F. TWY D PARTLY CLSD."),
+      publishedAt: hoursAgo(5),
+      closures: [{ ...closed, name: "D", extent: ClosureExtent.Part, text: "TWY D PARTLY CLSD" }],
     },
   ];
 }
@@ -237,7 +245,7 @@ function answerFor(path: string): object | null {
   return EMPTY_RECORDS.gates;
 }
 
-const SIGNED_IN_ONLY = ["weather", "notam", "closure"];
+const SIGNED_IN_ONLY = ["weather", "notam", "closure", "refresh"];
 
 /** Answers the API from the airports above, the weather, NOTAMs and closures only to a token. An address listed as failing answers 500 once, a held one waits for release. */
 export function serveAirports(failingOnce: string[] = [], held: HeldAnswer | null = null): () => void {
@@ -253,6 +261,7 @@ export function serveAirports(failingOnce: string[] = [], held: HeldAnswer | nul
     if (SIGNED_IN_ONLY.includes(part) && !new Headers(init?.headers).has("Authorization")) {
       return new Response(null, { status: 401 });
     }
+    if (part === "refresh") return new Response(null, { status: 204 });
     if (part === held?.part) await held.released;
     const answer = answerFor(path);
     return answer === null ? new Response(null, { status: 404 }) : Response.json(answer);
