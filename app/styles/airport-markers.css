@@ -228,3 +228,15 @@
   --chart-airport-name-shown: 0;
   will-change: transform;
 }
+.chart-traffic {
+  stroke: #119c1f;
+}
+.chart-traffic-casing {
+  stroke: #fff;
+}
+.dark .chart-traffic {
+  stroke: #2cc43a;
+}
+.dark .chart-traffic-casing {
+  stroke: #111827;
+}
