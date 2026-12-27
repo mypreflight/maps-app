@@ -6,5 +6,5 @@ import { SignInButton } from "~/features/airport/components/Map/SignInButton";
 export function AccountControl() {
   const { user, signOut } = useAuth();
 
-  return user === null ? <SignInButton /> : <AccountMenu name={user.name} onSignOut={signOut} />;
+  return user === null ? <SignInButton /> : <AccountMenu name={user.name} email={user.email} onSignOut={signOut} />;
 }

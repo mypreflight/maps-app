@@ -6,10 +6,11 @@ export type Tokens = {
   refreshToken: string;
 };
 
-/** What this site needs to know of the person: a name to show, and whose reports they read first. */
+/** What this site needs to know of the person: a name and an email to show, and whose reports they read first. */
 export type Account = {
   id: string;
   name: string;
+  email: string;
   defaultWeatherSource: WeatherSource;
   defaultAtisSource: WeatherSource;
 };

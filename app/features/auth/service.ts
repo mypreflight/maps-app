@@ -16,9 +16,9 @@ export class AuthService {
 
   async fetchAccount(): Promise<Account> {
     const response = await fetchSignedIn("/user/me");
-    const { id, name, defaultWeatherSource, defaultAtisSource } = (await response.json()) as Account;
+    const { id, name, email, defaultWeatherSource, defaultAtisSource } = (await response.json()) as Account;
 
-    return { id, name, defaultWeatherSource, defaultAtisSource };
+    return { id, name, email, defaultWeatherSource, defaultAtisSource };
   }
 
   async signOut(): Promise<void> {

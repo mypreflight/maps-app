@@ -9,6 +9,7 @@ import { clearTokens, saveTokens } from "~/shared/lib/tokenStorage";
 export const rick: Account = {
   id: "fcf6f4bc-290d-43a9-843c-409cd47e143d",
   name: "Rick Doe",
+  email: "rick.doe@example.com",
   defaultWeatherSource: WeatherSource.AviationWeatherGov,
   defaultAtisSource: WeatherSource.SayIntentions,
 };
