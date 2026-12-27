@@ -1,9 +1,12 @@
 import type { LatLng } from "leaflet";
+import type { RunwaysInUse } from "~/features/airport/model/atis.model";
 import {
   ClosureExtent,
   ClosureFacility,
+  ClosureSourceKind,
   type GroundClosure,
   type ReportedClosure,
+  type ReportedClosures,
 } from "~/features/airport/model/closure.model";
 import { closureName } from "~/features/airport/model/mapper/closureName.mapper";
 import type { Runway } from "~/features/runway";
@@ -38,4 +41,24 @@ export function runwayClosers(closures: ReportedClosure[], designator: string): 
     .filter((closure) => isFullClosure(closure) && closure.extent === ClosureExtent.Whole)
     .map(({ source }) => source.name)
     .filter((name, index, all) => all.indexOf(name) === index);
+}
+
+/** What is left when the NOTAMs are put aside: only what the ATIS closes. */
+export function countNotamClosures({ closures }: ReportedClosures): number {
+  return closures.filter(({ source }) => source.kind === ClosureSourceKind.Notam).length;
+}
+
+export function withoutNotamClosures({ closures, unread }: ReportedClosures): ReportedClosures {
+  return {
+    closures: closures.filter(({ source }) => source.kind !== ClosureSourceKind.Notam),
+    unread: unread.filter(({ kind }) => kind !== ClosureSourceKind.Notam),
+    isMissingNotams: false,
+  };
+}
+
+/** A closed runway is never one in use, also while its closure is hidden: hiding it takes away the red, not the reason. */
+export function withoutClosedRunways({ arrival, departure }: RunwaysInUse, closedRunwayIds: string[]): RunwaysInUse {
+  const isOpen = (id: string) => !closedRunwayIds.includes(id);
+
+  return { arrival: arrival.filter(isOpen), departure: departure.filter(isOpen) };
 }

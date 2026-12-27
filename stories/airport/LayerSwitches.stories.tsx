@@ -31,5 +31,20 @@ export const Default: Story = {
     await expect(args.onChange).toHaveBeenLastCalledWith(["runways", "terminals", "stands", "gates"]);
     await userEvent.click(canvas.getByRole("checkbox", { name: /Stands/ }));
     await expect(args.onChange).toHaveBeenLastCalledWith(["runways", "terminals"]);
+    await expect(canvas.queryByRole("checkbox", { name: /NOTAM closures/ })).toBeNull();
   },
+};
+
+/** Closures are for someone signed in. */
+export const WithNotamClosures: Story = {
+  args: { notamClosures: { count: 3, isShown: true, onChange: fn() } },
+  play: async ({ canvasElement, args }) => {
+    await userEvent.click(within(canvasElement).getByRole("checkbox", { name: /NOTAM closures/ }));
+    await expect(args.notamClosures?.onChange).toHaveBeenLastCalledWith(false);
+    await expect(args.onChange).not.toHaveBeenCalled();
+  },
+};
+
+export const NotamsNotRead: Story = {
+  args: { notamClosures: { count: null, isShown: true, onChange: fn() } },
 };
