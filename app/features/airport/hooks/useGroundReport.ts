@@ -9,6 +9,7 @@ import {
 import { type AtisChoice, useAtisChoice } from "~/features/airport/hooks/useAtisChoice";
 import {
   countNotamClosures,
+  withoutClosedRunways,
   withoutNotamClosures,
 } from "~/features/airport/model/calculation/groundClosures.calculation";
 import { withoutOldAtis } from "~/features/airport/model/calculation/recentAtis.calculation";
@@ -56,7 +57,12 @@ export function useGroundReport(
     arrival: atis.current.flatMap(({ arrivalRunways }) => arrivalRunways),
     departure: atis.current.flatMap(({ departureRunways }) => departureRunways),
   });
-  const runwaysInUse = useMemo(() => JSON.parse(inUse), [inUse]);
+  const closedRunwayIds = useClosedGround(null, drawing?.records.runways ?? NO_RUNWAYS, reported.closures).runwayIds;
+  const runwaysInUse = useMemo(() => {
+    const said = JSON.parse(inUse);
+
+    return showsNotamClosures ? said : withoutClosedRunways(said, closedRunwayIds);
+  }, [inUse, closedRunwayIds, showsNotamClosures]);
 
   return user === null
     ? null
