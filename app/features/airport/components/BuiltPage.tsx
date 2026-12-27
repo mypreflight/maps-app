@@ -5,7 +5,6 @@ import { AirportDetails } from "~/features/airport/components/Panel/AirportDetai
 import { AirportList } from "~/features/airport/components/Panel/AirportList";
 import { AirportPanel } from "~/features/airport/components/Panel/AirportPanel";
 import { AirportSummary } from "~/features/airport/components/Panel/AirportSummary";
-import { LoadingLine } from "~/features/airport/components/Panel/LoadingLine";
 import { PanelHeader } from "~/features/airport/components/Panel/PanelHeader";
 import type { AirportPageData } from "~/features/airport/model/airportPage.model";
 import { airportContents } from "~/features/airport/model/mapper/airportHead.mapper";
@@ -43,17 +42,15 @@ export function BuiltPage({ data }: Props) {
         controls={null}
         hasSheet={facts !== null}
         hasResults={false}
-        isExpanded={facts !== null}
-        onExpandedChange={ignore}
+        view="airport"
+        onViewChange={ignore}
         isSearchOpen={false}
       >
         {facts !== null && (
-          <AirportDetails airport={facts.airport} notice={null}>
-            <p className="pb-3 text-sm text-gray-700 first-letter:uppercase dark:text-gray-200">
-              {airportContents(facts)}
-            </p>
-            <LoadingLine>Drawing the airport</LoadingLine>
-          </AirportDetails>
+          <>
+            <AirportDetails airport={facts.airport} />
+            <p className="sr-only">{airportContents(facts)}</p>
+          </>
         )}
       </AirportPanel>
       {facts === null && data !== null && (

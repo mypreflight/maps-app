@@ -68,6 +68,16 @@ export const WithoutCount: Story = {
   },
 };
 
+/** Without a type the passengers still say what they are. */
+export const WithoutType: Story = {
+  args: { airport: { ...gdansk, aerodromeType: null } },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.getByText("Passengers")).toBeVisible();
+    await expect(canvas.getByText("7.38 million passengers in 2025")).toBeVisible();
+  },
+};
+
 /** An airport just imported has neither, and the card has no empty place for them. */
 export const Unsorted: Story = {
   args: { airport: { ...gdansk, aerodromeType: null, annualPassengers: null } },

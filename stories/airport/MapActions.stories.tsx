@@ -22,9 +22,9 @@ type Story = StoryObj<typeof meta>;
 export const Default: Story = {
   play: async ({ canvasElement, args }) => {
     const canvas = within(canvasElement);
-    await expect(canvas.getByRole("link", { name: "Open MyPreflight" })).toHaveAttribute(
+    await expect(canvas.getByRole("link", { name: "Sign in to mypreflight" })).toHaveAttribute(
       "href",
-      "https://app.mypreflight.io",
+      "https://app.mypreflight.io/sign-in",
     );
     await userEvent.click(canvas.getByRole("button", { name: "Show a flat map" }));
     await expect(args.onProjectionChange).toHaveBeenCalledWith("flat");

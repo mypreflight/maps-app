@@ -15,6 +15,17 @@ const PATIENTLY = { timeout: 5000 };
 
 const visited: string[] = [];
 
+type Canvas = ReturnType<typeof within>;
+
+/** The filters are there once the airport is drawn. */
+function findFilters(canvas: Canvas) {
+  return canvas.findByRole("button", { name: "Filters" });
+}
+
+async function openFilters(canvas: Canvas) {
+  await userEvent.click(await findFilters(canvas));
+}
+
 /** The page as a link opens it: built for its airport, and with the airports still to load. */
 function LinkedPage() {
   const navigate = useNavigate();
@@ -61,14 +72,15 @@ export const EveryAirport: Story = {
   },
 };
 
-/** Enter opens the airport whose code was typed. Gates start switched off. */
+/** Enter opens the airport whose code was typed. In its filters, gates start switched off. */
 export const OpenByCode: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await waitFor(() => expect(canvas.queryByText("Loading the airports")).toBeNull());
     await userEvent.type(canvas.getByLabelText("Search airports"), "waw{Enter}");
     await expect(await canvas.findByRole("heading", { name: "Warsaw Chopin" })).toBeInTheDocument();
-    await expect(await canvas.findByRole("checkbox", { name: /Stands/ })).toBeChecked();
+    await openFilters(canvas);
+    await expect(canvas.getByRole("checkbox", { name: /Stands/ })).toBeChecked();
     await expect(canvas.getByRole("checkbox", { name: /Gates/ })).not.toBeChecked();
     await expect(canvas.queryByText(/Taxiways aren’t in yet/)).toBeNull();
   },
@@ -112,7 +124,7 @@ export const DrawnOnlyNearby: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     const buildings = () => canvasElement.querySelectorAll(".chart-buildings-layer path.terminal-polygon");
-    await expect(await canvas.findByRole("checkbox", { name: /Stands/ })).toBeInTheDocument();
+    await expect(await findFilters(canvas)).toBeInTheDocument();
     const map = canvasElement.querySelector<HTMLElement>(".leaflet-container");
     if (map === null) throw new Error("The map isn't there");
     map.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }));
@@ -180,8 +192,11 @@ export const FailedThenRetried: Story = {
     const canvas = within(canvasElement);
     await waitFor(() => expect(canvas.queryByText("Loading the airports")).toBeNull());
     await userEvent.type(canvas.getByLabelText("Search airports"), "EPWA{Enter}");
-    await userEvent.click(await canvas.findByRole("button", { name: "Try again" }));
-    await expect(await canvas.findByRole("checkbox", { name: /Runways/ })).toBeInTheDocument();
+    const retry = await canvas.findByRole("button", { name: "Try again" });
+    await expect(canvas.queryByRole("button", { name: "Filters" })).toBeNull();
+    await userEvent.click(retry);
+    await expect(await findFilters(canvas)).toBeInTheDocument();
+    await expect(canvas.queryByRole("button", { name: "Try again" })).toBeNull();
   },
 };
 
@@ -192,9 +207,9 @@ export const TerminalBuilding: Story = {
     const buildings = () => canvasElement.querySelectorAll(".chart-buildings-layer path.terminal-polygon");
     await waitFor(() => expect(canvas.queryByText("Loading the airports")).toBeNull());
     await userEvent.type(canvas.getByLabelText("Search airports"), "waw{Enter}");
-    const terminals = await canvas.findByRole("checkbox", { name: /Terminals/ });
     await waitFor(() => expect(buildings()).toHaveLength(1));
-    await userEvent.click(terminals);
+    await openFilters(canvas);
+    await userEvent.click(canvas.getByRole("checkbox", { name: /Terminals/ }));
     await waitFor(() => expect(buildings()).toHaveLength(0));
   },
 };
@@ -214,36 +229,76 @@ export const PhoneSearch: Story = {
   },
 };
 
-/** On a phone the sheet unfolds for an airport someone picks, and a tap on its handle folds it. */
+/** On a phone the filters take the airport's place in the sheet. The half circle hides it, and Filters brings it back. */
 export const PhoneSheet: Story = {
+  globals: PHONE,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const name = () => canvas.queryByRole("heading", { name: "Warsaw Chopin" });
+    await waitFor(() => expect(canvas.queryByText("Loading the airports")).toBeNull());
+    await userEvent.type(canvas.getByLabelText("Search airports"), "waw{Enter}");
+    await waitFor(() => expect(name()).toBeVisible());
+    await openFilters(canvas);
+    await waitFor(() => expect(canvas.getByRole("checkbox", { name: /Stands/ })).toBeVisible());
+    await waitFor(() => expect(name()).toBeNull());
+    await userEvent.click(canvas.getByRole("button", { name: "Done" }));
+    await waitFor(() => expect(name()).toBeVisible());
+
+    await userEvent.click(canvas.getByRole("button", { name: "Hide the airport" }));
+    await waitFor(() => expect(name()).toBeNull());
+    await openFilters(canvas);
+    await waitFor(() => expect(canvas.getByRole("checkbox", { name: /Stands/ })).toBeVisible());
+    await userEvent.click(canvas.getByRole("button", { name: "Hide the filters" }));
+    await waitFor(() => expect(canvas.queryByRole("checkbox", { name: /Stands/ })).toBeNull());
+    await userEvent.click(canvas.getByRole("button", { name: "Show the airport" }));
+    await waitFor(() => expect(name()).toBeVisible());
+
+    await userEvent.click(canvas.getByRole("button", { name: "Hide the airport" }));
+    await waitFor(() => expect(name()).toBeNull());
+    await userEvent.type(canvas.getByLabelText("Search airports"), "waw{Enter}");
+    await waitFor(() => expect(name()).toBeVisible());
+  },
+};
+
+/** The half circle, the theme and the filters stand in one line. */
+export const PhoneButtonsInLine: Story = {
   globals: PHONE,
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await waitFor(() => expect(canvas.queryByText("Loading the airports")).toBeNull());
     await userEvent.type(canvas.getByLabelText("Search airports"), "waw{Enter}");
-    await expect(await canvas.findByRole("checkbox", { name: /Stands/ })).toBeVisible();
-    await userEvent.click(await canvas.findByRole("button", { name: "Fold the sheet" }));
-    await waitFor(() => expect(canvas.queryByRole("checkbox", { name: /Stands/ })).toBeNull());
-    await expect(canvas.getByRole("heading", { name: "Warsaw Chopin" })).toBeVisible();
-    await userEvent.click(canvas.getByRole("button", { name: "Unfold the sheet" }));
-    await expect(await canvas.findByRole("checkbox", { name: /Stands/ })).toBeVisible();
+    await findFilters(canvas);
+    const middles = ["Filters", /Switch to/, "Hide the airport"].map((name) => {
+      const { left, width } = canvas.getByRole("button", { name }).getBoundingClientRect();
+      return left + width / 2;
+    });
+    await expect(new Set(middles).size).toBe(1);
   },
 };
 
-/** With no airport open a phone has no sheet, so the map has the whole screen. Closing an airport takes its sheet away. */
+/** With no airport open a phone has no sheet, so the map has the whole screen. Zooming out closes one and takes it away. */
 export const PhoneWithoutSheet: Story = {
   globals: PHONE,
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    const handle = () => canvas.queryByRole("button", { name: /the sheet/ });
+    const handle = () => canvas.queryByRole("button", { name: /the airport$/ });
     await expect(handle()).toBeNull();
-    await expect(canvas.queryByRole("link", { name: "Open MyPreflight" })).toBeNull();
+    await expect(canvas.queryByRole("link", { name: "Sign in to mypreflight" })).toBeNull();
     await userEvent.type(canvas.getByLabelText("Search airports"), "waw{Enter}");
     await waitFor(() => expect(handle()).toBeVisible());
-    await userEvent.click(canvas.getByRole("link", { name: "Close the airport" }));
-    await waitFor(() => expect(handle()).toBeNull());
-    await waitFor(() => expect(canvas.queryByRole("checkbox", { name: /Stands/ })).toBeNull());
-    await expect(canvas.queryByRole("heading", { name: "Warsaw Chopin" })).toBeNull();
+    await expect(canvas.queryByRole("link", { name: "Close the airport" })).toBeNull();
+    await findFilters(canvas);
+    const map = canvasElement.querySelector(".leaflet-container");
+    const wheel = { bubbles: true, cancelable: true, deltaY: 240, clientX: 195, clientY: 300 };
+    await waitFor(
+      () => {
+        map?.dispatchEvent(new WheelEvent("wheel", wheel));
+        expect(handle()).toBeNull();
+      },
+      { timeout: 10_000, interval: 100 },
+    );
+    await waitFor(() => expect(canvas.queryByRole("heading", { name: "Warsaw Chopin" })).toBeNull());
+    await expect(canvas.queryByRole("button", { name: "Filters" })).toBeNull();
   },
 };
 
@@ -254,14 +309,14 @@ export const PhoneSearchAtRest: Story = {
     const canvas = within(canvasElement);
     const search = canvas.getByLabelText("Search airports");
     await userEvent.click(search);
-    await waitFor(() => expect(canvas.getByRole("link", { name: "Open MyPreflight" })).toBeVisible());
+    await waitFor(() => expect(canvas.getByRole("link", { name: "Sign in to mypreflight" })).toBeVisible());
     await expect(canvas.queryByRole("heading", { level: 2 })).toBeNull();
     const map = canvasElement.querySelector(".leaflet-container");
     map?.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }));
     await waitFor(() => expect(canvas.queryByRole("button", { name: "Cancel" })).toBeNull());
 
     await userEvent.type(search, "gda");
-    await expect(canvas.queryByRole("link", { name: "Open MyPreflight" })).toBeNull();
+    await expect(canvas.queryByRole("link", { name: "Sign in to mypreflight" })).toBeNull();
     await userEvent.click(await canvas.findByRole("link", { name: /EPGD/ }));
     await waitFor(() => expect(canvas.queryByRole("button", { name: "Cancel" })).toBeNull());
     await expect(search).not.toHaveFocus();
@@ -292,7 +347,7 @@ export const TurnedAndBack: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await userEvent.type(canvas.getByLabelText("Search airports"), "waw{Enter}");
-    await canvas.findByRole("checkbox", { name: /Stands/ });
+    await findFilters(canvas);
     const map = canvasElement.querySelector<HTMLElement>(".leaflet-container");
     if (map === null) throw new Error("There is no map");
     map.dispatchEvent(new MouseEvent("mousedown", { bubbles: true, ctrlKey: true, clientX: 600 }));
@@ -338,6 +393,22 @@ export const WideSearch: Story = {
     await expect(canvas.queryByRole("link", { name: /EPGD/ })).toBeNull();
     await userEvent.click(canvas.getByRole("link", { name: "Close the airport" }));
     await waitFor(() => expect(canvas.queryByRole("heading", { name: "Gdańsk Lech Wałęsa" })).toBeNull());
+  },
+};
+
+/** The filters stay open beside the map until their button or Escape closes them, and leave the airport its card. */
+export const WideFilters: Story = {
+  globals: LAPTOP,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.type(canvas.getByLabelText("Search airports"), "waw{Enter}");
+    await openFilters(canvas);
+    await expect(canvas.getAllByRole("checkbox")).toHaveLength(4);
+    await expect(canvas.getByRole("heading", { name: "Warsaw Chopin" })).toBeVisible();
+    await userEvent.keyboard("{Escape}");
+    await waitFor(() => expect(canvas.queryByRole("checkbox")).toBeNull());
+    await userEvent.click(canvas.getByRole("link", { name: "Close the airport" }));
+    await waitFor(() => expect(canvas.queryByRole("button", { name: "Filters" })).toBeNull());
   },
 };
 
