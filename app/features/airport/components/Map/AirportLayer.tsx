@@ -3,6 +3,7 @@ import { useState } from "react";
 import { Popup } from "react-leaflet";
 import { ClosurePopupCard } from "~/features/airport/components/Briefing/ClosurePopupCard";
 import { StandPopupCard } from "~/features/airport/components/Briefing/StandPopupCard";
+import { TrafficArrows } from "~/features/airport/components/Map/TrafficArrows";
 import type { AirportDrawing } from "~/features/airport/hooks/useAirportDrawing";
 import { usePickedGround } from "~/features/airport/hooks/usePickedGround";
 import type { RunwaysInUse } from "~/features/airport/model/atis.model";
@@ -91,6 +92,9 @@ export function AirportLayer({
           />
         )}
       </AirportPaneLayer>
+      {shows("runways") && (
+        <TrafficArrows runways={runways} runwaysInUse={runwaysInUse} closedRunwayIds={closedRunwayIds} />
+      )}
       {shows("runways") && (
         <RunwayStatusLayer
           runways={runways}
